@@ -5948,7 +5948,7 @@ function renderDeckElementInnerHtml(el, pageW) {
   const fsCqw = ((el.fontSize || 32) / pageW * 100).toFixed(3) + 'cqw';
   if (el.type === 'text') {
     const justify = el.align === 'left' ? 'flex-start' : el.align === 'right' ? 'flex-end' : 'center';
-    return `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:${justify};text-align:${el.align||'center'};font-family:${el.fontFamily||'Arial,sans-serif'};font-size:${fsCqw};color:${el.color||'#fff'};font-weight:${el.bold?'800':'400'};font-style:${el.italic?'italic':'normal'};text-decoration:${el.underline?'underline':'none'};overflow:hidden;line-height:1.2;">${el.html||''}</div>`;
+    return `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:${justify};text-align:${el.align||'center'};font-family:${el.fontFamily||'Arial,sans-serif'};font-size:${fsCqw};color:${el.color||'#fff'};font-weight:${el.bold?'800':'400'};font-style:${el.italic?'italic':'normal'};text-decoration:${el.underline?'underline':'none'};overflow:hidden;line-height:1.2;"><div class="deck-text-body" style="width:100%;min-width:0;min-height:1.2em;overflow-wrap:break-word;outline:none;">${el.html||''}</div></div>`;
   }
   if (el.type === 'scripture') {
     const refFsCqw = ((el.fontSize || 32) * 0.4 / pageW * 100).toFixed(3) + 'cqw';
@@ -6068,28 +6068,48 @@ function deckElDragEnd() {
   _deckDragState = null;
 }
 
-// ---- Double-click to edit text ----
+// ---- Double-click (or Enter / F2 on a selected box) to edit text ----
+// Behaves like PowerPoint: Enter = new line, Shift+Enter = soft line break, Esc = finish,
+// Ctrl+B/I/U format the selection, pasting drops outside formatting, Tab is a real tab not a focus jump.
 function deckElDoubleClick(e, id) {
+  if (e) e.stopPropagation();
+  startDeckTextEdit(id);
+}
+function startDeckTextEdit(id) {
   const el = getDeckEl(id);
   if (!el || el.type !== 'text') return;
-  e.stopPropagation();
-  const node = document.querySelector(`.deck-el[data-id="${id}"] > div`);
-  if (!node) return;
+  const node = document.querySelector(`.deck-el[data-id="${id}"] .deck-text-body`);
+  if (!node || node.isContentEditable) return;
   node.contentEditable = 'true';
   node.focus();
   const range = document.createRange();
   range.selectNodeContents(node);
-  range.collapse(false);
   const sel = window.getSelection();
   sel.removeAllRanges();
-  sel.addRange(range);
+  sel.addRange(range); // select everything so typing replaces it, like clicking into a PowerPoint box
+  try { document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (_) {}
   const commit = () => {
     node.contentEditable = 'false';
     el.html = node.innerHTML;
     markDeckDirty();
     node.removeEventListener('blur', commit);
+    node.removeEventListener('keydown', onKey);
+    node.removeEventListener('paste', onPaste);
+  };
+  const onKey = (ev) => {
+    ev.stopPropagation(); // keep Delete/Backspace/arrows/Space from reaching the editor and global shortcuts
+    if (ev.key === 'Escape') { ev.preventDefault(); node.blur(); }
+    else if (ev.key === 'Enter' && ev.shiftKey) { ev.preventDefault(); document.execCommand('insertLineBreak'); }
+    else if (ev.key === 'Tab') { ev.preventDefault(); document.execCommand('insertText', false, '\u00A0\u00A0\u00A0\u00A0'); }
+  };
+  const onPaste = (ev) => {
+    ev.preventDefault();
+    const t = (ev.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, t);
   };
   node.addEventListener('blur', commit);
+  node.addEventListener('keydown', onKey);
+  node.addEventListener('paste', onPaste);
 }
 
 // ---- Resize (disabled while rotated — see plan) ----
@@ -6168,6 +6188,7 @@ function deckEditorKeydown(e) {
   if (active && active.isContentEditable) return;
   const el = getDeckEl(selectedElementId);
   if (!el) return;
+  if ((e.key === 'Enter' || e.key === 'F2') && el.type === 'text') { e.preventDefault(); startDeckTextEdit(el.id); return; }
   const step = e.shiftKey ? 1 : 0.1;
   if (e.key === 'ArrowUp') { el.y = Math.max(0, el.y - step); }
   else if (e.key === 'ArrowDown') { el.y = Math.min(100 - el.h, el.y + step); }

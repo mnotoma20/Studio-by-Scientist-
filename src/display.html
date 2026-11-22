@@ -902,7 +902,7 @@ function applyThemeColors(themeData) {
     const fsPx = (el.fontSize || 32) * (screen.height / 1080);
     if (el.type === 'text') {
       const justify = el.align === 'left' ? 'flex-start' : el.align === 'right' ? 'flex-end' : 'center';
-      return `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:${justify};text-align:${el.align||'center'};font-family:${el.fontFamily||'Arial,sans-serif'};font-size:${fsPx}px;color:${el.color||'#fff'};font-weight:${el.bold?'800':'400'};font-style:${el.italic?'italic':'normal'};text-decoration:${el.underline?'underline':'none'};overflow:hidden;line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,0.4);">${el.html||''}</div>`;
+      return `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:${justify};text-align:${el.align||'center'};font-family:${el.fontFamily||'Arial,sans-serif'};font-size:${fsPx}px;color:${el.color||'#fff'};font-weight:${el.bold?'800':'400'};font-style:${el.italic?'italic':'normal'};text-decoration:${el.underline?'underline':'none'};overflow:hidden;line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,0.4);"><div style="width:100%;min-width:0;overflow-wrap:break-word;">${el.html||''}</div></div>`;
     }
     if (el.type === 'scripture') {
       return `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:${el.align||'center'};font-family:${el.fontFamily||'Georgia,serif'};overflow:hidden;">
