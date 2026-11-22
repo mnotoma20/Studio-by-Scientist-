@@ -39,7 +39,7 @@
          background images (gold frames, corner accents) instead of running edge-to-edge.
          vw so it scales the same way on any screen/projector resolution. Vertical stays
          ~0 — autoFitContent()'s height binary-search assumes negligible top/bottom padding. */
-      padding: 4px 7vw;
+      padding: 2.5vh 7vw; /* top/bottom safe margin so projector overscan never clips the reference line or the end of the verse */
       overflow: hidden;
     }
 
@@ -1226,7 +1226,8 @@ function applyThemeColors(themeData) {
   let boxLayout = null; // { x, y, w, h } in percent of the screen, or null = default (centered, full screen)
 
   function availH() {
-    return boxLayout ? window.innerHeight * (boxLayout.h / 100) : window.innerHeight;
+    // Full-screen content sits inside body's 2.5vh top/bottom padding; a positioned box has its own height.
+    return boxLayout ? window.innerHeight * (boxLayout.h / 100) : window.innerHeight * 0.95;
   }
 
   function applyBoxLayout() {
@@ -1268,7 +1269,7 @@ function applyThemeColors(themeData) {
     // so the verse uses the whole display instead of floating in the middle.
     if (wordCount > 0 && !vt?.dataset.userSize) {
       const targetH = availH() - 16;
-      let lo = 60, hi = 480, best = 60;
+      let lo = 20, hi = 480, best = 20; // low floor so very long verses shrink to fit instead of running off the screen
       for (let i = 0; i < 16; i++) {
         const mid = Math.floor((lo + hi) / 2);
         vt.style.fontSize = mid + 'px';

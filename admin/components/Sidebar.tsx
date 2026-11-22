@@ -10,6 +10,7 @@ import {
   BarChart2,
   Megaphone,
   Link2,
+  Eye,
   Settings,
   LogOut,
   ChevronLeft,
@@ -24,6 +25,7 @@ const navItems = [
   { icon: BarChart2, label: 'Analytics', href: '/analytics' },
   { icon: Megaphone, label: 'Announcements', href: '/announcements' },
   { icon: Link2, label: 'Demos', href: '/demos' },
+  { icon: Eye, label: 'Site Views', href: '/site-views' },
   { icon: Settings, label: 'Settings', href: '/settings' },
 ]
 

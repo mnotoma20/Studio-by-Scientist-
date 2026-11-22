@@ -416,7 +416,7 @@
     const clean = (verse.text || '').replace(/[\n\r\t]+/g, ' ').replace(/\s+/g, ' ').trim();
     const wc = clean.split(/\s+/).length;
     // Scale: fewer words = bigger text, readable from 30+ feet
-    const basePx = wc <= 6 ? 124 : wc <= 12 ? 100 : wc <= 22 ? 84 : wc <= 36 ? 68 : 54;
+    const basePx = wc <= 6 ? 160 : wc <= 12 ? 132 : wc <= 22 ? 112 : wc <= 36 ? 90 : 72;
     document.getElementById('verseText').textContent = clean;
     document.getElementById('verseText').style.fontSize = basePx + 'px';
     document.getElementById('verseTrans').textContent = verse.translation ? `(${verse.translation})` : '';
