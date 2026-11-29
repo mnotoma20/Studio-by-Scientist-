@@ -535,6 +535,7 @@
       verseText.dataset.wordCount = cleanText.split(/\s+/).length;
     }
     delete verseText.dataset.userSize;
+    delete verseText.dataset.lyrics;
 
   if (currentDisplayTheme) {
     applyThemeColors(currentDisplayTheme);
@@ -577,7 +578,9 @@ ipcRenderer.on('show-lyrics', (event, lyricsData) => {
     verseText.textContent = lyricsData.lyrics || 'No lyrics available';
   }
   verseTrans.textContent = '';
-  verseText.dataset.wordCount = '0'; // lyrics: skip smart sizing
+  verseText.dataset.wordCount = String(Math.max(1, (verseText.textContent || '').trim().split(/\s+/).filter(Boolean).length)); // lyrics fill the screen like Bible verses unless a size is set
+  verseText.dataset.lyrics = '1';
+  delete verseText.dataset.userSize;
   
   // STEP 1: Apply theme colors FIRST (if set)
   if (currentDisplayTheme) {
@@ -587,6 +590,7 @@ ipcRenderer.on('show-lyrics', (event, lyricsData) => {
   // STEP 2: THEN apply custom lyrics font size (overrides theme!)
   if (lyricsData.fontSize) {
     verseText.style.fontSize = lyricsData.fontSize + 'px';
+    verseText.dataset.userSize = '1';
     console.log('✅ Applied lyrics font size:', lyricsData.fontSize + 'px');
   }
   
@@ -626,7 +630,8 @@ ipcRenderer.on('show-prayer-combined', (event, data) => {
 
   // Apply theme colors first, then override with per-slide colors if set
   if (currentDisplayTheme) applyThemeColors(currentDisplayTheme);
-  if (data.bodyFontSize) document.getElementById('prayerText').style.fontSize = data.bodyFontSize + 'px';
+  // Prayer text fills the screen like a Bible verse (see autoFitContent); only a live size change from the operator overrides that.
+  delete document.getElementById('prayerText').dataset.userSize;
   if (data.titleColor) document.getElementById('prayerTitle').style.color = data.titleColor;
   if (data.bodyColor)  document.getElementById('prayerText').style.color  = data.bodyColor;
   if (data.boxColor) {
@@ -1269,18 +1274,43 @@ function applyThemeColors(themeData) {
     // so the verse uses the whole display instead of floating in the middle.
     if (wordCount > 0 && !vt?.dataset.userSize) {
       const targetH = availH() - 16;
+      const refRatio = vt.dataset.lyrics ? 0.3 : 0.5; // a song title is a caption, not a headline
       let lo = 20, hi = 480, best = 20; // low floor so very long verses shrink to fit instead of running off the screen
       for (let i = 0; i < 16; i++) {
         const mid = Math.floor((lo + hi) / 2);
         vt.style.fontSize = mid + 'px';
-        if (vr)  vr.style.fontSize  = Math.round(mid * 0.5) + 'px';
+        if (vr)  vr.style.fontSize  = Math.round(mid * refRatio) + 'px';
         if (vtr) vtr.style.fontSize = Math.round(mid * 0.34) + 'px';
         if (content.scrollHeight <= targetH) { best = mid; lo = mid + 1; }
         else { hi = mid - 1; }
       }
       vt.style.fontSize = best + 'px';
-      if (vr)  vr.style.fontSize  = Math.round(best * 0.5) + 'px';
+      if (vr)  vr.style.fontSize  = Math.round(best * refRatio) + 'px';
       if (vtr) vtr.style.fontSize = Math.round(best * 0.34) + 'px';
+      return;
+    }
+
+    // Prayer (combined) with no manual size → fill the screen exactly like a Bible verse:
+    // largest body font that still fits, with the title and linked-verse box scaled alongside.
+    const pt = document.getElementById('prayerText');
+    if (prayerCombinedScreen.classList.contains('active') && pt && !pt.dataset.userSize) {
+      const pTitle = document.getElementById('prayerTitle');
+      const pvRef = document.getElementById('prayerVerseRef');
+      const pvText = document.getElementById('prayerVerseText');
+      const setSizes = (m) => {
+        pt.style.fontSize = m + 'px';
+        if (pTitle) pTitle.style.fontSize = Math.max(28, Math.round(m * 0.55)) + 'px';
+        if (pvRef) pvRef.style.fontSize = Math.round(m * 0.45) + 'px';
+        if (pvText) pvText.style.fontSize = Math.round(m * 0.7) + 'px';
+      };
+      const targetH = availH() - 16;
+      let lo = 20, hi = 480, best = 20;
+      for (let i = 0; i < 16; i++) {
+        const mid = Math.floor((lo + hi) / 2);
+        setSizes(mid);
+        if (content.scrollHeight <= targetH) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+      }
+      setSizes(best);
       return;
     }
 
@@ -1315,7 +1345,7 @@ function applyThemeColors(themeData) {
     const pt = document.getElementById('prayerText');
     const pvt = document.getElementById('prayerVerseText');
     if (vt) { vt.style.fontSize = size + 'px'; vt.dataset.userSize = '1'; }
-    if (pt) pt.style.fontSize = size + 'px';
+    if (pt) { pt.style.fontSize = size + 'px'; pt.dataset.userSize = '1'; }
     if (pvt) pvt.style.fontSize = size + 'px';
     // Re-fit so the manual size fills the screen without leftover scaling drift
     autoFitContent();

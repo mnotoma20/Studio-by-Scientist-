@@ -1604,7 +1604,7 @@
           <div style="font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; flex: 1;">Font Size</div>
           <input type="number" id="scheduleFontSizeSlider" min="40" max="300" value="140"
             style="width: 80px; padding: 6px 10px; background: rgba(26,26,46,0.9); border: 1px solid rgba(167,139,250,0.4); border-radius: 8px; color: #fff; font-size: 18px; font-weight: 700; text-align: center; outline: none;"
-            oninput="scheduleFontSize = parseInt(this.value) || 140; document.getElementById('scheduleFontSizeLabel').textContent = scheduleFontSize + 'px'; ipcRenderer.send('update-font-size', scheduleFontSize);">
+            oninput="scheduleFontSizeManual = true; scheduleFontSize = parseInt(this.value) || 140; document.getElementById('scheduleFontSizeLabel').textContent = scheduleFontSize + 'px'; ipcRenderer.send('update-font-size', scheduleFontSize);">
           <div id="scheduleFontSizeLabel" style="font-size: 12px; font-weight: 700; color: #a78bfa; min-width: 40px;">140px</div>
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
@@ -3267,7 +3267,7 @@
   function sendQuickText() {
     const text = document.getElementById('quickDisplayText').value.trim();
     if (!text) return;
-    ipcRenderer.send('display-lyrics', { title: '', author: '', lyrics: text, fontSize: scheduleFontSize });
+    ipcRenderer.send('display-lyrics', { title: '', author: '', lyrics: text, fontSize: schedFS() });
   }
 
   function debouncedQuickSearch() {
@@ -3480,6 +3480,7 @@ function layoutSetFontSize(v) {
   const n = parseInt(v);
   if (!n) return;
   scheduleFontSize = n;
+  scheduleFontSizeManual = true;
   const slider = document.getElementById('scheduleFontSizeSlider');
   if (slider) slider.value = n;
   const label = document.getElementById('scheduleFontSizeLabel');
@@ -4049,12 +4050,14 @@ function displaySelectedSection() {
      author: currentSong.author,
     type: section.type,
     lyrics: section.lyrics,
-    fontSize: currentLyricsFontSize 
+    fontSize: lyricsFontSizeManual ? currentLyricsFontSize : undefined // auto-fill the screen until the operator sets a size
   });
 }
 let currentLyricsFontSize = 48;
+let lyricsFontSizeManual = false;
 
 function updateLyricsPreviewSize(size) {
+  lyricsFontSizeManual = true;
   currentLyricsFontSize = parseInt(size) || currentLyricsFontSize || 48; // guards against NaN while the number field is mid-edit (e.g. briefly empty)
   document.getElementById('lyricsFontSizeValue').textContent = currentLyricsFontSize + 'px';
 
@@ -4880,6 +4883,9 @@ let currentPrayerMode = 'combined';
 let linkedVerseForPrayer = null;
 let prayerDisplayStep = 0; // 0=prayer text, 1=linked verse (sequential mode only)
 let scheduleFontSize = 140;
+// Scheduled items fill the screen automatically; the Font Size box only takes over once the operator changes it.
+let scheduleFontSizeManual = false;
+function schedFS() { return scheduleFontSizeManual ? scheduleFontSize : undefined; }
 let scheduleTextStroke = 2;
 let showSongTitle = true; // controls song name/author on the display
 let editingItemIndex = null;
@@ -5163,7 +5169,7 @@ function renderScheduleItems() {
               title: item.title,
               author: item.content?.author || '',
               lyrics: sec.lyrics,
-              fontSize: scheduleFontSize
+              fontSize: schedFS()
             });
             // Highlight this section visually
             list.querySelectorAll('.sec-active').forEach(el => el.classList.remove('sec-active'));
@@ -5366,12 +5372,12 @@ function displayScheduleItem() {
         titleColor: item.content.titleColor || null,
         bodyColor:  item.content.bodyColor  || null,
         boxColor:   item.content.boxColor   || null,
-        bodyFontSize: scheduleFontSize
+        bodyFontSize: schedFS()
       });
     } else {
       // Sequential mode: step 0 = prayer text, step 1 = linked verse (timer preserved)
       if (prayerDisplayStep === 0) {
-        ipcRenderer.send('display-lyrics', { title: item.title, author: '', lyrics: item.content.text || item.title, richText: true, fontSize: scheduleFontSize, badgeType: 'prayer' });
+        ipcRenderer.send('display-lyrics', { title: item.title, author: '', lyrics: item.content.text || item.title, richText: true, fontSize: schedFS(), badgeType: 'prayer' });
         prayerDisplayStep = 1;
         if (item.timestamp_label) {
           if (isClockTime(item.timestamp_label)) ipcRenderer.send('start-countdown', { endTime: item.timestamp_label });
@@ -5386,9 +5392,9 @@ function displayScheduleItem() {
       return;
     }
   } else if (item.type === 'bible') {
-    ipcRenderer.send('display-verse', { reference: item.title, text: item.content.text, translation: item.content.translation || 'KJV', fontSize: scheduleFontSize });
+    ipcRenderer.send('display-verse', { reference: item.title, text: item.content.text, translation: item.content.translation || 'KJV', fontSize: schedFS() });
   } else if (item.type === 'song') {
-    ipcRenderer.send('display-lyrics', { title: item.title, author: item.content.author || '', lyrics: item.content.lyrics || '', fontSize: scheduleFontSize });
+    ipcRenderer.send('display-lyrics', { title: item.title, author: item.content.author || '', lyrics: item.content.lyrics || '', fontSize: schedFS() });
   } else if (item.type === 'logo') {
     ipcRenderer.send('display-background', item.content.image_url);
   } else if (item.type === 'pptx-slide') {
@@ -5396,7 +5402,7 @@ function displayScheduleItem() {
   } else if (item.type === 'slide-deck-page') {
     ipcRenderer.send('display-slide-deck-page', { ...item.content.page, page_w: item.content.page_w, page_h: item.content.page_h });
   } else {
-    ipcRenderer.send('display-lyrics', { title: item.title, author: '', lyrics: item.content.text || item.title, richText: true, fontSize: scheduleFontSize });
+    ipcRenderer.send('display-lyrics', { title: item.title, author: '', lyrics: item.content.text || item.title, richText: true, fontSize: schedFS() });
   }
 
   if (item.timestamp_label) {
