@@ -905,6 +905,35 @@ function applyThemeColors(themeData) {
 
   // Slide Deck pages — a page's `elements[]` (text/shape/image/scripture), all % of page_w/page_h,
   // rendered the same way PPTX slides are above, plus rotation + a per-page transition animation.
+
+  // Body / scripture text on slides grows (or shrinks) to fill its box, like Bible verses fill the screen.
+  // Per element: el.autoFit true/false overrides; default is on for body text and scripture.
+  function deckFillOn(el) {
+    if (el.autoFit !== undefined) return !!el.autoFit;
+    return el.type === 'scripture' || (el.type === 'text' && el.role === 'body');
+  }
+  function fitDeckFill(root) {
+    root.querySelectorAll('[data-fill]').forEach(w => {
+      const c = w.firstElementChild;
+      if (!c || !w.clientHeight) return;
+      const isScr = c.children.length === 2 && w.dataset.fill === 'scripture';
+      const body = isScr ? c.children[0] : c.firstElementChild;
+      const ref = isScr ? c.children[1] : null;
+      const targetH = w.clientHeight - 6;
+      const size = (m) => {
+        if (isScr) { body.style.fontSize = m + 'px'; ref.style.fontSize = (m * 0.4) + 'px'; }
+        else c.style.fontSize = m + 'px';
+      };
+      const used = () => isScr ? body.offsetHeight + ref.offsetHeight + 8 : body.offsetHeight;
+      let lo = 14, hi = 480, best = 14;
+      for (let i = 0; i < 14; i++) {
+        const mid = Math.floor((lo + hi) / 2);
+        size(mid);
+        if (used() <= targetH) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+      }
+      size(best);
+    });
+  }
   const DECK_TRANSITION_KEYFRAMES = { fade: 'deckFade', 'slide-left': 'deckSlideLeft', 'slide-up': 'deckSlideUp' };
   function renderDeckElement(el) {
     const fsPx = (el.fontSize || 32) * (screen.height / 1080);
@@ -949,10 +978,11 @@ function applyThemeColors(themeData) {
       html += `<div style="position:absolute;inset:0;background:${bg.overlayColor||'#000'};opacity:${bg.overlayOpacity};"></div>`;
     }
     [...(page.elements||[])].sort((a,b)=>(a.zIndex||0)-(b.zIndex||0)).forEach(el => {
-      html += `<div style="position:absolute;left:${el.x}%;top:${el.y}%;width:${el.w}%;height:${el.h}%;transform:rotate(${el.rotation||0}deg);z-index:${el.zIndex||0};">${renderDeckElement(el)}</div>`;
+      html += `<div ${deckFillOn(el) ? `data-fill="${el.type}"` : ''} style="position:absolute;left:${el.x}%;top:${el.y}%;width:${el.w}%;height:${el.h}%;transform:rotate(${el.rotation||0}deg);z-index:${el.zIndex||0};">${renderDeckElement(el)}</div>`;
     });
     overlay.innerHTML = html;
     overlay.style.display = 'block';
+    fitDeckFill(overlay);
 
     // Restart the transition animation on every trigger, even repeated same-page ones
     const keyframe = DECK_TRANSITION_KEYFRAMES[page.transition] || 'deckFade';
