@@ -9,3 +9,15 @@ Text taken from github.com/scrollmapper/bible_databases (formats/json), converte
 [[bookName, [[verse text, ...] per chapter]], ...] and gzipped. Book names normalised to the KJV
 names; spacing glitches in the source (e.g. "ForGod" in Darby) repaired. Every file has the same
 31,102 verses / chapter structure as the KJV.
+
+Other languages (text from ebible.org, converted to the same shape; third element of each book is the
+book's name in that language):
+
+rv1909  Santa Biblia - Reina Valera 1909                       public domain
+lsg     Louis Segond 1910                                      public domain
+bpm     Biblia Portuguesa Mundial                              public domain
+yor     Biblica Open Yoruba Contemporary Bible (Bibeli Mimo Ode-Oni)   (c) Biblica, Inc.; redistributable per ebible.org
+ibo     Biblica Open Igbo Contemporary Bible (Baibulu Nso n'Igbo Ndi Ugbu a)  (c) Biblica, Inc.; redistributable per ebible.org
+hau     Biblica Open Hausa Contemporary Bible (Sabon Rai Don Kowa)     (c) Biblica, Inc.; redistributable per ebible.org
+
+The three Biblica texts are free to use and share with attribution; keep this notice if you redistribute.

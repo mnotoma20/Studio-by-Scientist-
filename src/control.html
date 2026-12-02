@@ -1154,6 +1154,14 @@
               <option value="oeb-us">OEB (US)</option>
               <option value="oeb-cw">OEB (Commonwealth)</option>
             </optgroup>
+            <optgroup label="Other languages (works offline)">
+              <option value="yor">Yorùbá — Bíbélì Mímọ́</option>
+              <option value="ibo">Igbo — Baịbụlụ Nsọ</option>
+              <option value="hau">Hausa — Sabon Rai</option>
+              <option value="lsg">Français — Louis Segond 1910</option>
+              <option value="rv1909">Español — Reina Valera 1909</option>
+              <option value="bpm">Português — Bíblia Portuguesa Mundial</option>
+            </optgroup>
             <optgroup label="Modern (Requires API Key in Settings)">
               <option value="esv">ESV</option>
               <option value="nlt">NLT</option>
@@ -6657,7 +6665,7 @@ async function selectItemType(type) {
             style="flex: 1; padding: 10px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 8px; color: #fff; font-size: 14px; outline: none;"
             onkeypress="if(event.key==='Enter') searchBibleForSchedule()">
           <select id="bibleSchTrans" style="padding: 10px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 8px; color: #fff; font-size: 13px; outline: none;">
-            <option value="kjv">KJV</option><option value="asv">ASV</option><option value="web">WEB</option><option value="ylt">YLT</option><option value="darby">Darby</option><option value="bbe">BBE</option><option value="esv">ESV</option><option value="nlt">NLT</option>
+            <option value="kjv">KJV</option><option value="asv">ASV</option><option value="web">WEB</option><option value="ylt">YLT</option><option value="darby">Darby</option><option value="bbe">BBE</option><option value="esv">ESV</option><option value="nlt">NLT</option><option value="yor">Yorùbá</option><option value="ibo">Igbo</option><option value="hau">Hausa</option><option value="lsg">Français (LSG)</option><option value="rv1909">Español (RV1909)</option><option value="bpm">Português (BPM)</option>
           </select>
           <button onclick="searchBibleForSchedule()" style="padding: 10px 14px; background: rgba(6,182,212,0.2); border: 1px solid rgba(6,182,212,0.4); border-radius: 8px; color: #06b6d4; cursor: pointer; font-weight: 600; white-space: nowrap;">Search</button>
         </div>
@@ -6759,7 +6767,7 @@ async function selectItemType(type) {
               style="flex: 1; padding: 9px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 8px; color: #fff; font-size: 13px; outline: none;"
               onkeypress="if(event.key==='Enter') searchLinkedVerse()">
             <select id="prayerVerseTrans" style="padding: 9px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 8px; color: #fff; font-size: 12px; outline: none;">
-              <option value="kjv">KJV</option><option value="asv">ASV</option><option value="web">WEB</option><option value="ylt">YLT</option><option value="darby">Darby</option><option value="bbe">BBE</option><option value="esv">ESV</option><option value="nlt">NLT</option>
+              <option value="kjv">KJV</option><option value="asv">ASV</option><option value="web">WEB</option><option value="ylt">YLT</option><option value="darby">Darby</option><option value="bbe">BBE</option><option value="esv">ESV</option><option value="nlt">NLT</option><option value="yor">Yorùbá</option><option value="ibo">Igbo</option><option value="hau">Hausa</option><option value="lsg">Français (LSG)</option><option value="rv1909">Español (RV1909)</option><option value="bpm">Português (BPM)</option>
             </select>
             <button onclick="searchLinkedVerse()" style="padding: 9px 13px; background: rgba(6,182,212,0.2); border: 1px solid rgba(6,182,212,0.4); border-radius: 8px; color: #06b6d4; cursor: pointer; font-weight: 600;">Search</button>
           </div>
@@ -8058,7 +8066,8 @@ function liveTranslation() {
 
 const TRANSLATION_LABELS = {
   kjv: 'KJV', bsb: 'BSB', asv: 'ASV', web: 'WEB', webbe: 'WEBBE', ylt: 'YLT', darby: 'Darby',
-  bbe: 'BBE', 'oeb-us': 'OEB (US)', 'oeb-cw': 'OEB (CW)', esv: 'ESV', nlt: 'NLT'
+  bbe: 'BBE', 'oeb-us': 'OEB (US)', 'oeb-cw': 'OEB (CW)', esv: 'ESV', nlt: 'NLT',
+  yor: 'Yorùbá', ibo: 'Igbo', hau: 'Hausa', lsg: 'LSG', rv1909: 'RV1909', bpm: 'BPM'
 };
 
 // A TRANSLATION: result from detect-bible-reference -- either switches the dropdown and

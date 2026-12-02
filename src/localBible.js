@@ -6,7 +6,9 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const BUNDLED = new Set(['kjv', 'asv', 'bsb', 'darby', 'ylt']);
+const BUNDLED = new Set(['kjv', 'asv', 'bsb', 'darby', 'ylt',
+  // other languages (public domain / openly licensed, see assets/bible/SOURCES.txt)
+  'rv1909', 'lsg', 'bpm', 'yor', 'ibo', 'hau']);
 const loaded = new Map();   // code -> Map(lowercased book name -> { name, chapters })
 
 function has(code) { return BUNDLED.has(String(code || '').toLowerCase()); }

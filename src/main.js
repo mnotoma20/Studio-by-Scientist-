@@ -1807,6 +1807,12 @@ const TRANSLATION_ALIASES = {
   'oeb-cw': 'oeb-cw', 'open english bible commonwealth': 'oeb-cw',
   esv: 'esv', 'english standard': 'esv',
   nlt: 'nlt', 'new living': 'nlt',
+  rv1909: 'rv1909', 'reina valera': 'rv1909', 'reina valera 1909': 'rv1909', spanish: 'rv1909',
+  lsg: 'lsg', 'louis segond': 'lsg', french: 'lsg',
+  bpm: 'bpm', portuguese: 'bpm', 'biblia portuguesa': 'bpm',
+  yor: 'yor', yoruba: 'yor', 'yoruba bible': 'yor',
+  ibo: 'ibo', igbo: 'ibo', 'igbo bible': 'ibo',
+  hau: 'hau', hausa: 'hau', 'hausa bible': 'hau',
 };
 
 function resolveTranslationCode(heard) {
