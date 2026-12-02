@@ -536,6 +536,20 @@
       verseText.textContent = cleanText;
       verseTrans.textContent = `(${verse.translation})`;
       verseText.dataset.wordCount = cleanText.split(/\s+/).length;
+      // Second language (Settings): same verse again, smaller, underneath.
+      if (verse.second && verse.second.text) {
+        const secText = String(verse.second.text).replace(/[\n\r\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+        const first = document.createElement('div');
+        first.textContent = cleanText;
+        const second = document.createElement('div');
+        second.textContent = secText;
+        second.style.cssText = 'font-size:0.8em;opacity:0.85;margin-top:0.5em;';
+        verseText.textContent = '';
+        verseText.appendChild(first);
+        verseText.appendChild(second);
+        verseTrans.textContent = `(${verse.translation} · ${verse.second.translation})`;
+        verseText.dataset.wordCount = (cleanText + ' ' + secText).split(/\s+/).length;
+      }
     }
     delete verseText.dataset.userSize;
     delete verseText.dataset.lyrics;

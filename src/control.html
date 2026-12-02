@@ -2371,6 +2371,28 @@
           <span id="settingsFontSizeValue" style="color: #a78bfa; font-weight: 700; font-size: 15px;">112px</span>
         </div>
       </div>
+      <div class="settings-field" style="margin-bottom: 16px;">
+        <label>Show a Second Language on Screen</label>
+        <p style="color: #6b7280; font-size: 12px; margin: 4px 0 8px 0;">Bible verses show in your chosen translation and again, smaller, in a second language below it (for bilingual or translated services). Works offline.</p>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <label style="display:flex; align-items:center; gap:8px; color:#e5e7eb; font-size:14px; cursor:pointer;">
+            <input type="checkbox" id="secondLangOn" onchange="saveSecondLang()" style="accent-color:#a78bfa; width:18px; height:18px;"> Turn on
+          </label>
+          <select id="secondLangCode" onchange="saveSecondLang()" style="padding: 8px 12px; background: rgba(45,45,74,0.8); border: 1px solid rgba(167,139,250,0.4); border-radius: 8px; color: #fff; font-size: 14px; outline: none;">
+            <option value="yor">Yorùbá</option>
+            <option value="ibo">Igbo</option>
+            <option value="hau">Hausa</option>
+            <option value="lsg">Français (Louis Segond)</option>
+            <option value="rv1909">Español (Reina Valera 1909)</option>
+            <option value="bpm">Português (Bíblia Portuguesa Mundial)</option>
+            <option value="kjv">English (KJV)</option>
+            <option value="bsb">English (BSB)</option>
+            <option value="asv">English (ASV)</option>
+            <option value="ylt">English (YLT)</option>
+            <option value="darby">English (Darby)</option>
+          </select>
+        </div>
+      </div>
       <button class="settings-save-btn" onclick="saveAppearance()">
         <i data-lucide="save"></i> Save Appearance
       </button>
@@ -3003,7 +3025,7 @@
     if (selectedVerse === null) return;
     const v = allVerses[selectedVerse];
     console.log('📺 Displaying:', v.ref);
-    ipcRenderer.send('display-verse', { reference: v.ref, text: v.text, translation: v.trans });
+    sendVerseWithSecond({ reference: v.ref, text: v.text, translation: v.trans }, liveTranslation());
   }
 
   // Reuses the same lower-third overlay built for AI Sermon Notes' key
@@ -5401,7 +5423,7 @@ function displayScheduleItem() {
       return;
     }
   } else if (item.type === 'bible') {
-    ipcRenderer.send('display-verse', { reference: item.title, text: item.content.text, translation: item.content.translation || 'KJV', fontSize: schedFS() });
+    sendVerseWithSecond({ reference: item.title, text: item.content.text, translation: item.content.translation || 'KJV', fontSize: schedFS() }, item.content.translation || 'kjv');
   } else if (item.type === 'song') {
     ipcRenderer.send('display-lyrics', { title: item.title, author: item.content.author || '', lyrics: item.content.lyrics || '', fontSize: schedFS() });
   } else if (item.type === 'logo') {
@@ -8064,6 +8086,37 @@ function liveTranslation() {
   return (el && el.value) || 'kjv';
 }
 
+// ---- Second language on screen (Settings > Appearance). Stored per computer. ----
+function secondLangSetting() {
+  try { const v = JSON.parse(localStorage.getItem('secondLang') || 'null'); if (v && v.code) return { on: !!v.on, code: v.code }; } catch (_) {}
+  return { on: false, code: 'yor' };
+}
+function saveSecondLang() {
+  const on = document.getElementById('secondLangOn').checked;
+  const code = document.getElementById('secondLangCode').value;
+  try { localStorage.setItem('secondLang', JSON.stringify({ on, code })); } catch (_) {}
+}
+function loadSecondLangUi() {
+  const s = secondLangSetting();
+  const a = document.getElementById('secondLangOn'), b = document.getElementById('secondLangCode');
+  if (a) a.checked = s.on;
+  if (b) b.value = s.code;
+}
+// Sends a Bible verse to the projector. With the second-language option on, looks the same passage up
+// in that language (offline) and attaches it; if the lookup fails the verse still goes out on its own.
+function sendVerseWithSecond(payload, primary) {
+  const s = secondLangSetting();
+  const label = (TRANSLATION_LABELS[s.code] || s.code).toLowerCase();
+  const sameAsPrimary = String(primary || '').toLowerCase() === s.code || String(payload.translation || '').toLowerCase() === label;
+  if (!s.on || !payload.reference || sameAsPrimary) { ipcRenderer.send('display-verse', payload); return; }
+  ipcRenderer.invoke('fetch-bible-passage', { query: payload.reference, translation: s.code })
+    .then((r) => {
+      if (r && r.success && r.text) payload.second = { text: String(r.text).replace(/\s+/g, ' ').trim(), translation: TRANSLATION_LABELS[s.code] || s.code };
+    })
+    .catch(() => {})
+    .then(() => ipcRenderer.send('display-verse', payload));
+}
+
 const TRANSLATION_LABELS = {
   kjv: 'KJV', bsb: 'BSB', asv: 'ASV', web: 'WEB', webbe: 'WEBBE', ylt: 'YLT', darby: 'Darby',
   bbe: 'BBE', 'oeb-us': 'OEB (US)', 'oeb-cw': 'OEB (CW)', esv: 'ESV', nlt: 'NLT',
@@ -8116,7 +8169,7 @@ function markAsDetected(reference) {
 // ---- DISPLAY & STATE ----
 async function displayVerseAndUpdateState(verse) {
   const trans = liveTranslation();
-  ipcRenderer.send('display-verse', { reference: verse.reference, text: verse.text, translation: verse.fallbackTranslation || TRANSLATION_LABELS[trans] || trans.toUpperCase() });
+  sendVerseWithSecond({ reference: verse.reference, text: verse.text, translation: verse.fallbackTranslation || TRANSLATION_LABELS[trans] || trans.toUpperCase() }, verse.fallbackTranslation ? 'kjv' : trans);
   const parsed = await ipcRenderer.invoke('parse-verse-reference', verse.reference);
   if (parsed.success) {
     currentDisplayState = {
@@ -9714,6 +9767,7 @@ function openSettingsTab() {
     if (canvas) settingsParticleSystem = new StudioParticleSystem(canvas);
   }
   renderSubscriptionStatus();
+  loadSecondLangUi();
 }
 
 function leaveSettingsTab() {
