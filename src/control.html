@@ -2372,6 +2372,16 @@
         </div>
       </div>
       <div class="settings-field" style="margin-bottom: 16px;">
+        <label>Menu Language</label>
+        <p style="color: #6b7280; font-size: 12px; margin: 4px 0 8px 0;">The language of the buttons and menus in this window. (Bible text and lyrics are not changed.)</p>
+        <select id="uiLangSelect" onchange="StudioI18n.setLang(this.value)" style="padding: 8px 12px; background: rgba(45,45,74,0.8); border: 1px solid rgba(167,139,250,0.4); border-radius: 8px; color: #fff; font-size: 14px; outline: none;">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="fr">Français</option>
+          <option value="pt">Português</option>
+        </select>
+      </div>
+      <div class="settings-field" style="margin-bottom: 16px;">
         <label>Show a Second Language on Screen</label>
         <p style="color: #6b7280; font-size: 12px; margin: 4px 0 8px 0;">Bible verses show in your chosen translation and again, smaller, in a second language below it (for bilingual or translated services). Works offline.</p>
         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
@@ -3458,8 +3468,16 @@ let _layoutDrag = null;      // { mode, startX, startY, start }
 let _layoutRaf = null;
 let _layoutSaveTimer = null;
 
+// The open tab's English name ("Bible", "Songs", "Schedule"...), taken from its data-tab so it keeps working
+// when the menu is translated.
+function activeTabText() {
+  const a = document.querySelector('.menu-item.active');
+  const t = (a && a.dataset.tab) || '';
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 function layoutScheduleItem() {
-  const tab = document.querySelector('.menu-item.active')?.textContent.trim() || '';
+  const tab = activeTabText();
   if (!tab.includes('Schedule')) return null;
   return scheduleItems[currentScheduleItemIndex] || null;
 }
@@ -3608,7 +3626,7 @@ document.addEventListener('keydown', (e) => {
   }
   
   const activeTab = document.querySelector('.menu-item.active');
-  const tabText = activeTab?.textContent.trim();
+  const tabText = activeTabText();
   
   // ENTER = Display selected item
   if (e.key === 'Enter') {
@@ -3882,7 +3900,7 @@ async function runRemoteCommand({ cmd, ref }) {
   }
   if (cmd === 'next' || cmd === 'prev') {
     const dir = cmd === 'next' ? 1 : -1;
-    const tabText = document.querySelector('.menu-item.active')?.textContent.trim() || '';
+    const tabText = activeTabText();
     if (tabText.includes('Schedule') && scheduleItems.length) {
       const i = currentScheduleItemIndex + dir;
       if (i < 0 || i >= scheduleItems.length) return { success: false, error: dir > 0 ? 'End of the schedule' : 'Start of the schedule' };
@@ -9768,6 +9786,7 @@ function openSettingsTab() {
   }
   renderSubscriptionStatus();
   loadSecondLangUi();
+  const ul = document.getElementById('uiLangSelect'); if (ul && window.StudioI18n) ul.value = StudioI18n.getLang();
 }
 
 function leaveSettingsTab() {
@@ -11138,5 +11157,6 @@ setTimeout(() => {
   <audio id="previewAudio"></audio>
 </div>
 
+<script src="i18n.js"></script>
 </body>
 </html>
