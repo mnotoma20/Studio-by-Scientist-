@@ -1491,6 +1491,24 @@ ipcMain.handle('pick-videos', async () => {
   return filePaths.map((p) => ({ path: p, name: path.basename(p).replace(/\.[^.]+$/, '') }));
 });
 
+// ProPresenter song import: pick .pro / .pro6 / .proBundle files and read their lyrics.
+// The renderer saves each returned song through the normal save-song path.
+ipcMain.handle('pick-propresenter-songs', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(controlWindow, {
+    title: 'Import ProPresenter songs',
+    properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'ProPresenter songs', extensions: ['pro', 'pro6', 'pro7', 'proBundle'] }],
+  });
+  if (canceled || !filePaths.length) return { songs: [], errors: [], canceled: true };
+  const { parseProPresenterFile } = require('./proPresenterImport');
+  const songs = [], errors = [];
+  for (const fp of filePaths) {
+    try { songs.push(...await parseProPresenterFile(fs.readFileSync(fp), path.basename(fp))); }
+    catch (e) { errors.push(`${path.basename(fp)}: ${e.message}`); }
+  }
+  return { songs, errors, canceled: false };
+});
+
 ipcMain.handle('display-video', (_event, { path: filePath, name, loop, volume }) => {
   if (displayWindows.length === 0) return { success: false, error: 'No display screens configured and enabled. Press Go Live first.' };
   if (!filePath || !fs.existsSync(filePath)) return { success: false, error: 'That video file was not found. It may have been moved or deleted.' };
