@@ -162,6 +162,38 @@
         accent:    { fillColor: '#b06a3a', fillOpacity: 1, strokeColor: '#b06a3a', strokeWidth: 0 },
       },
     },
+
+    royal: {
+      id: 'royal', name: 'Royal Crown',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/royal-1.jpg', overlayColor: '#12062a', overlayOpacity: 0.12 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg, #2a0f52 0%, #0d0420 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#fbf3dc', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#d9c7f5', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#f0e8fb', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#e6c15a', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#fbf3dc', refColor: '#e6c15a', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#e6c15a', fillOpacity: 1, strokeColor: '#e6c15a', strokeWidth: 0 },
+      },
+    },
+
+    cross: {
+      id: 'cross', name: 'Cross & Light',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/cross-1.jpg', overlayColor: '#0b0b12', overlayOpacity: 0.38 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg, #2b2418 0%, #0c0a08 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#ffffff', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#f3e3b8', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#fdf8ec', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#f2c75c', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#ffffff', refColor: '#f2c75c', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#f2c75c', fillOpacity: 1, strokeColor: '#f2c75c', strokeWidth: 0 },
+      },
+    },
   };
 
   // ========================================================================
