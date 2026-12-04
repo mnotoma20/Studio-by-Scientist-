@@ -163,21 +163,6 @@
       },
     },
 
-    royal: {
-      id: 'royal', name: 'Royal Crown',
-      backgrounds: {
-        default:          { type: 'image', imageUrl: '../assets/templates/royal-1.jpg', overlayColor: '#12062a', overlayOpacity: 0.12 },
-        'section-header': { type: 'color', color: 'linear-gradient(180deg, #2a0f52 0%, #0d0420 100%)', overlayOpacity: 0 },
-      },
-      roleStyles: {
-        title:     { color: '#fbf3dc', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
-        subtitle:  { color: '#d9c7f5', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
-        body:      { color: '#f0e8fb', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
-        eyebrow:   { color: '#e6c15a', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
-        scripture: { color: '#fbf3dc', refColor: '#e6c15a', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
-        accent:    { fillColor: '#e6c15a', fillOpacity: 1, strokeColor: '#e6c15a', strokeWidth: 0 },
-      },
-    },
 
     cross: {
       id: 'cross', name: 'Cross & Light',
@@ -192,6 +177,166 @@
         eyebrow:   { color: '#f2c75c', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
         scripture: { color: '#ffffff', refColor: '#f2c75c', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
         accent:    { fillColor: '#f2c75c', fillOpacity: 1, strokeColor: '#f2c75c', strokeWidth: 0 },
+      },
+    },
+
+    blossom: {
+      id: 'blossom', name: 'Cherry Blossom',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/blossom-1.jpg', overlayColor: '#fff0f3', overlayOpacity: 0 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg,#f7c6d0 0%,#eea0b3 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#7a2440', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#a24562', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#6b2a3d', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#b8860b', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#7a2440', refColor: '#b8860b', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#c2506e', fillOpacity: 1, strokeColor: '#c2506e', strokeWidth: 0 },
+      },
+    },
+
+    glowcross: {
+      id: 'glowcross', name: 'Purple Glow Cross',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/glowcross-1.jpg', overlayColor: '#12062a', overlayOpacity: 0.1 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg,#2a0f52 0%,#0a0318 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#ffffff', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#dcc7ff', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#f1e8ff', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#c9a6ff', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#ffffff', refColor: '#c9a6ff', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#c084fc', fillOpacity: 1, strokeColor: '#c084fc', strokeWidth: 0 },
+      },
+    },
+
+    emerald: {
+      id: 'emerald', name: 'Emerald & Gold',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/emerald-1.jpg', overlayColor: '#04170b', overlayOpacity: 0.12 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg,#0f3a1c 0%,#051a0c 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#fbf1d0', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#d6e8c4', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#eef6e4', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#e6c15a', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#fbf1d0', refColor: '#e6c15a', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#e6c15a', fillOpacity: 1, strokeColor: '#e6c15a', strokeWidth: 0 },
+      },
+    },
+
+    burgundy: {
+      id: 'burgundy', name: 'Burgundy & Gold',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/burgundy-1.jpg', overlayColor: '#2a0310', overlayOpacity: 0.1 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg,#5c0a1f 0%,#240510 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#fbf1d0', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#efc9cf', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#fbe9ec', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#e6c15a', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#fbf1d0', refColor: '#e6c15a', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#e6c15a', fillOpacity: 1, strokeColor: '#e6c15a', strokeWidth: 0 },
+      },
+    },
+
+    skycross: {
+      id: 'skycross', name: 'Blue Sky Cross',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/skycross-1.jpg', overlayColor: '#031840', overlayOpacity: 0.2 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg,#123c8f 0%,#06194a 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#ffffff', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#cfe3ff', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#f2f7ff', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#ffe08a', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#ffffff', refColor: '#ffe08a', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#ffe08a', fillOpacity: 1, strokeColor: '#ffe08a', strokeWidth: 0 },
+      },
+    },
+
+    blackgold: {
+      id: 'blackgold', name: 'Black & Gold Crown',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/blackgold-1.jpg', overlayColor: '#000000', overlayOpacity: 0.1 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg,#141008 0%,#000000 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#f6dc8e', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#cdbb8a', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#f1ead8', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#d4af37', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#f6dc8e', refColor: '#d4af37', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#d4af37', fillOpacity: 1, strokeColor: '#d4af37', strokeWidth: 0 },
+      },
+    },
+
+    lilies: {
+      id: 'lilies', name: 'Ivory Lilies',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/lilies-1.jpg', overlayColor: '#fff8ea', overlayOpacity: 0 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg,#f6e8c8 0%,#ead3a0 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#5a4118', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#8a6a30', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#5f4a22', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#a8801f', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#5a4118', refColor: '#a8801f', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#b8921f', fillOpacity: 1, strokeColor: '#b8921f', strokeWidth: 0 },
+      },
+    },
+
+    midnight: {
+      id: 'midnight', name: 'Midnight Stars',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/midnight-1.jpg', overlayColor: '#020818', overlayOpacity: 0.08 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg,#0b1f5c 0%,#030a24 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#ffffff', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#bcd0ff', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#eef3ff', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#f0c75e', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#ffffff', refColor: '#f0c75e', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#f0c75e', fillOpacity: 1, strokeColor: '#f0c75e', strokeWidth: 0 },
+      },
+    },
+
+    royal: {
+      id: 'royal', name: 'Royal Crown',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/royal-1.jpg', overlayColor: '#12062a', overlayOpacity: 0.1 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg,#2a0f52 0%,#0d0420 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#fbf3dc', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#d9c7f5', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#f0e8fb', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#e6c15a', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#fbf3dc', refColor: '#e6c15a', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#e6c15a', fillOpacity: 1, strokeColor: '#e6c15a', strokeWidth: 0 },
+      },
+    },
+
+    sunrise: {
+      id: 'sunrise', name: 'Golden Sunrise Cross',
+      backgrounds: {
+        default:          { type: 'image', imageUrl: '../assets/templates/sunrise-1.jpg', overlayColor: '#fff3dc', overlayOpacity: 0 },
+        'section-header': { type: 'color', color: 'linear-gradient(180deg,#f7d9a0 0%,#eab560 100%)', overlayOpacity: 0 },
+      },
+      roleStyles: {
+        title:     { color: '#5a3410', fontFamily: DISPLAY, fontSize: 112, align: 'center', bold: true },
+        subtitle:  { color: '#8a5a22', fontFamily: SANS, fontSize: 38, align: 'center', bold: false },
+        body:      { color: '#5e3a14', fontFamily: SANS, fontSize: 40, align: 'center', bold: false },
+        eyebrow:   { color: '#a8651a', fontFamily: SANS, fontSize: 24, align: 'center', bold: true },
+        scripture: { color: '#5a3410', refColor: '#a8651a', fontFamily: DISPLAY, fontSize: 50, align: 'center' },
+        accent:    { fillColor: '#c07a1f', fillOpacity: 1, strokeColor: '#c07a1f', strokeWidth: 0 },
       },
     },
   };
