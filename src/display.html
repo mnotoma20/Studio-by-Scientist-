@@ -277,6 +277,11 @@
       color: #FFD700;
       border: 2px solid rgba(255, 215, 0, 0.5);
     }
+    /* Light backgrounds (dark text): the default dark glow turns muddy, so use a faint light halo instead */
+    body.theme-light #verseScreen *, body.theme-light #prayerCombinedScreen * {
+      text-shadow: 0 1px 3px rgba(255,255,255,0.55) !important;
+      -webkit-text-stroke: 0 !important;
+    }
   </style>
 </head>
 <body>
@@ -818,6 +823,13 @@ ipcRenderer.on('video-control', (_event, c) => {
 
 // HELPER FUNCTION TO APPLY COLORS
 function applyThemeColors(themeData) {
+  // Dark text means a light background: switch the heavy dark glow for a light one
+  try {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(themeData.textColor || '').trim());
+    let light = false;
+    if (m) { const n = parseInt(m[1], 16); light = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) < 110; }
+    document.body.classList.toggle('theme-light', light);
+  } catch (_) {}
   // Verse / lyrics screen
   const verseRef = document.getElementById('verseRef');
   const verseText = document.getElementById('verseText');
@@ -1319,7 +1331,8 @@ function applyThemeColors(themeData) {
     // Bible verses (wordCount > 0) with no manual override → fill the screen.
     // Binary-search the largest verse font that still fits the screen height,
     // so the verse uses the whole display instead of floating in the middle.
-    if (wordCount > 0 && !vt?.dataset.userSize) {
+    // (Only while the verse screen is showing: wordCount is left over from the last verse, and without this check a prayer shown after a verse was sized as if it were that verse.)
+    if (wordCount > 0 && !vt?.dataset.userSize && document.getElementById('verseScreen').classList.contains('active')) {
       const targetH = availH() - 16;
       const refRatio = vt.dataset.lyrics ? 0.3 : 0.5; // a song title is a caption, not a headline
       let lo = 20, hi = 480, best = 20; // low floor so very long verses shrink to fit instead of running off the screen
