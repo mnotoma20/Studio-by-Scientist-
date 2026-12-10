@@ -1614,9 +1614,11 @@ Write a recap a pastor's team could send to the congregation. Be faithful to the
 Return only JSON (no markdown) with this exact shape:
 {
   "title": "A short title for the message",
-  "summary": "3-4 sentence summary",
-  "keyPoints": ["4-6 short key points"],
+  "summary": "A comprehensive summary of 5-7 paragraphs (roughly 400-600 words) separated by blank lines, following the message from start to finish: the opening and context, the main argument, each major point in order with the reasoning given for it, how each scripture was used, any stories or illustrations told, and how it closed. Stay faithful to what was actually said",
+  "keyPoints": ["6-8 key points, each one or two full sentences that capture the idea and the reasoning, in the order they were made"],
   "mainScriptures": ["References the message was mainly built on"],
+  "illustrations": ["Any stories, examples or illustrations the speaker used, one sentence each (leave empty if there were none)"],
+  "applications": ["3-5 practical things the congregation can do this week based on the message"],
   "takeHome": "One sentence the congregation can take home",
   "shareText": "A short, friendly message (under 600 characters) for the church WhatsApp or email recapping the service"
 }
@@ -1629,7 +1631,7 @@ ${transcript}`;
       kind: 'chat',
       body: {
         model: 'gpt-4o-mini',
-        max_tokens: 1200,
+        max_tokens: 3800,
         response_format: { type: 'json_object' },
         messages: [{ role: 'user', content: prompt }]
       }
