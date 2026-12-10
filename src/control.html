@@ -7983,6 +7983,7 @@ function renderSermonDetail() {
       <div style="color:#d1d5db;font-size:13px;line-height:1.6;margin-top:4px;">${escHtml(p.content || '')}</div>
       ${p.supportingVerse ? `<div style="color:#a78bfa;font-size:12px;margin-top:6px;">${escHtml(p.supportingVerse)}</div>` : ''}
     </div>`).join('') : '';
+  const recapQs = r && Array.isArray(r.questionsAnswered) && r.questionsAnswered.length ? r.questionsAnswered.map(q => `<div style="margin-top:10px;"><div style="color:#fff;font-size:13px;font-weight:700;">${escHtml(q.question || '')}</div><ul style="margin:4px 0 0 18px;padding:0;font-size:13px;color:#e5e7eb;">${(q.points || []).map(x => `<li style="margin:3px 0;">${escHtml(x)}</li>`).join('')}</ul></div>`).join('') : '';
   const recapApps = r && Array.isArray(r.applications) && r.applications.length ? r.applications.map(p => `<li style="margin:4px 0;">${escHtml(p)}</li>`).join('') : '';
   const recapIllus = r && Array.isArray(r.illustrations) && r.illustrations.length ? r.illustrations.map(p => `<li style="margin:4px 0;">${escHtml(p)}</li>`).join('') : '';
   const recapPoints = r && Array.isArray(r.keyPoints) ? r.keyPoints.map(p => `<li style="margin:4px 0;">${escHtml(p)}</li>`).join('') : '';
@@ -7998,6 +7999,7 @@ function renderSermonDetail() {
       ${r ? `<div style="margin-top:18px;color:#f59e0b;font-size:11px;font-weight:700;letter-spacing:2px;">SERVICE RECAP</div>
         <div style="color:#d1d5db;font-size:13px;line-height:1.6;margin-top:6px;white-space:pre-wrap;">${escHtml(r.summary || '')}</div>
         <ul style="margin:8px 0 0 18px;padding:0;font-size:13px;color:#e5e7eb;">${recapPoints}</ul>
+        ${recapQs ? `<div style="margin-top:14px;color:#f59e0b;font-size:11px;font-weight:700;letter-spacing:2px;">QUESTIONS THE MESSAGE ANSWERED</div>${recapQs}` : ''}
         ${recapIllus ? `<div style="margin-top:12px;color:#f59e0b;font-size:11px;font-weight:700;letter-spacing:2px;">ILLUSTRATIONS</div><ul style="margin:6px 0 0 18px;padding:0;font-size:13px;color:#e5e7eb;">${recapIllus}</ul>` : ''}
         ${recapApps ? `<div style="margin-top:12px;color:#f59e0b;font-size:11px;font-weight:700;letter-spacing:2px;">APPLYING IT THIS WEEK</div><ul style="margin:6px 0 0 18px;padding:0;font-size:13px;color:#e5e7eb;">${recapApps}</ul>` : ''}
         ${r.shareText ? `<div style="margin-top:10px;padding:12px;background:rgba(45,45,74,0.6);border-radius:8px;font-size:13px;color:#e5e7eb;white-space:pre-wrap;">${escHtml(r.shareText)}</div>` : ''}` : ''}
@@ -9343,6 +9345,7 @@ function renderServiceRecap(r) {
   _recapShareText = r.shareText || '';
   _lastRecap = r;
   const points = (r.keyPoints || []).map(p => `<li style="margin:4px 0;">${esc(p)}</li>`).join('');
+  const qsHtml = (r.questionsAnswered || []).map(q => `<div style="margin-top:10px;"><div style="color:#fff;font-size:13px;font-weight:700;">${esc(q.question || '')}</div><ul style="margin:4px 0 0 18px;padding:0;font-size:13px;color:#e5e7eb;">${(q.points || []).map(x => `<li style="margin:3px 0;">${esc(x)}</li>`).join('')}</ul></div>`).join('');
   const appsHtml = (r.applications || []).map(p => `<li style="margin:4px 0;">${esc(p)}</li>`).join('');
   const illusHtml = (r.illustrations || []).map(p => `<li style="margin:4px 0;">${esc(p)}</li>`).join('');
   const verses = (serviceLog.length ? serviceLog : (r.mainScriptures || [])).map(esc).join(' &middot; ');
@@ -9350,6 +9353,7 @@ function renderServiceRecap(r) {
     <div style="font-size:16px;font-weight:800;color:#fff;">${esc(r.title)}</div>
     <div style="font-size:13px;color:#d1d5db;margin-top:8px;line-height:1.55;white-space:pre-wrap;">${esc(r.summary)}</div>
     <ul style="margin:10px 0 0 18px;padding:0;font-size:13px;color:#e5e7eb;">${points}</ul>
+    ${qsHtml ? `<div style="margin-top:14px;color:#f59e0b;font-size:11px;font-weight:700;letter-spacing:2px;">QUESTIONS THE MESSAGE ANSWERED</div>${qsHtml}` : ''}
     ${illusHtml ? `<div style="margin-top:14px;color:#f59e0b;font-size:11px;font-weight:700;letter-spacing:2px;">ILLUSTRATIONS</div><ul style="margin:6px 0 0 18px;padding:0;font-size:13px;color:#e5e7eb;">${illusHtml}</ul>` : ''}
     ${appsHtml ? `<div style="margin-top:14px;color:#f59e0b;font-size:11px;font-weight:700;letter-spacing:2px;">APPLYING IT THIS WEEK</div><ul style="margin:6px 0 0 18px;padding:0;font-size:13px;color:#e5e7eb;">${appsHtml}</ul>` : ''}
     ${verses ? `<div style="font-size:12px;color:#a78bfa;margin-top:10px;">Scriptures: ${verses}</div>` : ''}
