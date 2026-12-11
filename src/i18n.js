@@ -210,6 +210,11 @@
     ['Search songs', 'Buscar canciones', 'Rechercher des chants', 'Pesquisar músicas'],
     ['Search decks', 'Buscar presentaciones', 'Rechercher des présentations', 'Pesquisar apresentações'],
     ['Untitled Deck', 'Presentación sin título', 'Présentation sans titre', 'Apresentação sem título'],
+    // appearance: Aurora / Classic look
+    ['Look', 'Aspecto', 'Apparence', 'Aparência'],
+    ['Aurora (new)', 'Aurora (nuevo)', 'Aurora (nouveau)', 'Aurora (novo)'],
+    ['Classic', 'Clásico', 'Classique', 'Clássico'],
+    ['Changes only how this window looks. The projector is not affected.', 'Solo cambia el aspecto de esta ventana. El proyector no se ve afectado.', "Change seulement l'apparence de cette fenêtre. Le projecteur n'est pas modifié.", 'Muda apenas a aparência desta janela. O projetor não é afetado.'],
     // settings, AI, import and misc screens
     ["Drag the box to move it and drag its handles to resize. The projector updates as you go. The text fits inside the box", "Arrastra el cuadro para moverlo y sus esquinas para cambiar el tamaño. El proyector se actualiza al instante. El texto se ajusta dentro del cuadro", "Faites glisser le cadre pour le déplacer et ses poignées pour le redimensionner. Le projecteur se met à jour en direct. Le texte s'adapte à l'intérieur du cadre", "Arraste a caixa para movê-la e as alças para redimensionar. O projetor atualiza na hora. O texto se ajusta dentro da caixa"],
     ["Fill screen", "Pantalla completa", "Plein écran", "Tela cheia"],

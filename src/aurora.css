@@ -1,0 +1,479 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Aurora look for the control window (2027 redesign, step 1).
+   Pure styling layered over control.html's own CSS: no element, id or handler
+   changes. Everything is scoped to html.aurora, so removing that class (the
+   "Classic look" switch, localStorage studioClassicLook = '1') restores the old look.
+   Kept light for church laptops: soft gradients instead of heavy blur, and all
+   motion stops when the OS asks for reduced motion.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+html.aurora {
+  --au-bg: #070616;
+  --au-panel: rgba(18, 15, 44, 0.72);
+  --au-panel-solid: #120f2c;
+  --au-glass: rgba(255, 255, 255, 0.045);
+  --au-glass-hi: rgba(255, 255, 255, 0.085);
+  --au-line: rgba(255, 255, 255, 0.09);
+  --au-line-hi: rgba(167, 139, 250, 0.55);
+  --au-text: #f4f2ff;
+  --au-muted: #a6a0cc;
+  --au-violet: #8b5cf6;
+  --au-lilac: #a78bfa;
+  --au-pink: #ec4899;
+  --au-live: #ff4d6d;
+  --au-grad: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  --au-grad-soft: linear-gradient(135deg, rgba(139, 92, 246, 0.24), rgba(236, 72, 153, 0.15));
+  --au-glow: 0 0 28px rgba(139, 92, 246, 0.35);
+}
+
+/* ── Background: slow-moving aurora behind everything ── */
+html.aurora body {
+  background: var(--au-bg);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--au-text);
+  -webkit-font-smoothing: antialiased;
+}
+html.aurora body::before,
+html.aurora body::after {
+  content: '';
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  will-change: transform;
+}
+html.aurora body::before {
+  left: -12vw; top: -30vh; width: 60vw; height: 80vh;
+  background: radial-gradient(closest-side, rgba(139, 92, 246, 0.42), rgba(139, 92, 246, 0));
+  animation: au-drift-a 18s ease-in-out infinite alternate;
+}
+html.aurora body::after {
+  right: -14vw; bottom: -34vh; width: 64vw; height: 84vh;
+  background: radial-gradient(closest-side, rgba(236, 72, 153, 0.28), rgba(236, 72, 153, 0));
+  animation: au-drift-b 22s ease-in-out infinite alternate;
+}
+@keyframes au-drift-a { to { transform: translate(14vw, 10vh) scale(1.15); } }
+@keyframes au-drift-b { to { transform: translate(-12vw, -8vh) scale(0.9); } }
+
+/* ── Header ── */
+html.aurora #topHeader {
+  background: rgba(10, 8, 30, 0.62) !important;
+  border-bottom: 1px solid var(--au-line) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+html.aurora #layoutBtn {
+  background: var(--au-glass) !important;
+  border: 1px solid var(--au-line) !important;
+  color: #e4defd !important;
+  border-radius: 12px !important;
+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
+}
+html.aurora #layoutBtn:hover { transform: translateY(-1px); background: var(--au-glass-hi) !important; border-color: var(--au-line-hi) !important; }
+html.aurora #goLiveBtn {
+  border-radius: 12px !important;
+  background: var(--au-grad) !important;
+  box-shadow: 0 8px 30px rgba(236, 72, 153, 0.45);
+  transition: transform .2s ease, box-shadow .2s ease !important;
+}
+html.aurora #goLiveBtn:hover { transform: translateY(-1px) scale(1.02); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3), 0 12px 40px rgba(236, 72, 153, 0.6); }
+html.aurora #goLiveBtn.is-live {
+  background: var(--au-live) !important;
+  animation: au-ring 1.6s ease-out infinite;
+}
+@keyframes au-ring {
+  0% { box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.6); }
+  100% { box-shadow: 0 0 0 12px rgba(255, 77, 109, 0); }
+}
+
+/* ── Frame: let the aurora show through the main areas ── */
+html.aurora .container,
+html.aurora .content-area,
+html.aurora #scheduleContent,
+html.aurora #backgroundsContent { background: transparent !important; }
+html.aurora .sidebar {
+  background: rgba(10, 8, 30, 0.55);
+  border-right: 1px solid var(--au-line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  z-index: 1;
+}
+html.aurora .content-area { z-index: 1; }
+html.aurora .books-panel,
+html.aurora .verses-panel,
+html.aurora .preview-panel {
+  background: var(--au-panel) !important;
+  border-color: var(--au-line) !important;
+}
+html.aurora .panel-header {
+  background: transparent !important;
+  color: var(--au-muted);
+  letter-spacing: 1.5px;
+  border-bottom: 1px solid var(--au-line) !important;
+  position: relative;
+}
+html.aurora .panel-header::after {
+  content: '';
+  position: absolute; left: 12px; bottom: -1px; width: 36px; height: 2px;
+  border-radius: 2px;
+  background: var(--au-grad);
+}
+
+/* ── Sidebar menu ── */
+html.aurora .menu-title { color: var(--au-muted); letter-spacing: 1.5px; }
+html.aurora .menu-item {
+  background: transparent;
+  border: 1px solid transparent;
+  border-left: 1px solid transparent;
+  border-radius: 12px;
+  color: #d8d3f5;
+  transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+html.aurora .menu-item:hover {
+  background: var(--au-glass-hi);
+  border-color: var(--au-line);
+  transform: translateX(3px);
+}
+html.aurora .menu-item.active {
+  background: var(--au-grad-soft);
+  border-color: var(--au-line-hi);
+  color: #fff;
+  box-shadow: var(--au-glow);
+}
+
+/* ── Lists (books, chapters, verses, songs) ── */
+html.aurora .book-item {
+  background: var(--au-glass);
+  border-left: 3px solid transparent;
+  border-radius: 9px;
+  transition: transform .15s ease, background .15s ease;
+}
+html.aurora .book-item:hover { background: var(--au-glass-hi); transform: translateX(2px); }
+html.aurora .book-item.active {
+  background: var(--au-grad-soft);
+  border-left-color: var(--au-pink);
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.3);
+}
+html.aurora .verse-item {
+  border-radius: 12px;
+  transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+  animation: au-rise .32s ease both;
+}
+html.aurora .verse-item:hover { transform: translateX(3px); }
+html.aurora .verse-item.selected {
+  background: var(--au-grad-soft);
+  border-left-color: var(--au-pink);
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.35), 0 0 24px rgba(139, 92, 246, 0.22);
+}
+@keyframes au-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ── Projector preview ── */
+html.aurora .preview-box {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 50px rgba(139, 92, 246, 0.22);
+  overflow: hidden;
+}
+html.aurora .preview-label { letter-spacing: 2px; color: var(--au-muted); }
+
+/* ── Buttons ── */
+html.aurora .btn,
+html.aurora .nav-btn,
+html.aurora .chunk-size-btn,
+html.aurora .pos-btn,
+html.aurora .deck-tool-btn,
+html.aurora .settings-save-btn,
+html.aurora .settings-upload-btn,
+html.aurora .load-more {
+  border-radius: 12px;
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease, border-color .18s ease, opacity .18s ease;
+}
+html.aurora .btn-display {
+  background: var(--au-grad);
+  box-shadow: 0 8px 26px rgba(236, 72, 153, 0.4);
+  position: relative;
+  overflow: hidden;
+}
+html.aurora .btn-display::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  background-size: 220% 100%;
+  background-position: 220% 0;
+  pointer-events: none;
+}
+html.aurora .btn-display:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 36px rgba(236, 72, 153, 0.55); }
+html.aurora .btn-display:hover:not(:disabled)::after { animation: au-sheen .9s ease; }
+@keyframes au-sheen { from { background-position: 220% 0; } to { background-position: -220% 0; } }
+html.aurora .btn-secondary,
+html.aurora .nav-btn,
+html.aurora .load-more,
+html.aurora .deck-tool-btn {
+  background: var(--au-glass);
+  border: 1px solid var(--au-line);
+  color: #ece8ff;
+}
+html.aurora .btn-secondary:hover:not(:disabled),
+html.aurora .nav-btn:hover:not(:disabled),
+html.aurora .load-more:hover,
+html.aurora .deck-tool-btn:hover {
+  background: var(--au-glass-hi);
+  border-color: var(--au-line-hi);
+  transform: translateY(-1px);
+}
+html.aurora .btn:active:not(:disabled),
+html.aurora .nav-btn:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+html.aurora .chunk-size-btn.active,
+html.aurora .pos-btn.active {
+  background: var(--au-grad-soft);
+  border-color: var(--au-line-hi);
+  box-shadow: var(--au-glow);
+}
+
+/* ── Inputs ── */
+html.aurora .search-input,
+html.aurora .translation-select,
+html.aurora .settings-field select,
+html.aurora .quick-search input {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--au-line) !important;
+  border-radius: 12px !important;
+  color: var(--au-text);
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+html.aurora .search-input:focus,
+html.aurora .translation-select:focus,
+html.aurora .settings-field select:focus,
+html.aurora .quick-search input:focus {
+  outline: none;
+  border-color: var(--au-line-hi) !important;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+html.aurora .search-input::placeholder { color: #8f89b3; }
+html.aurora .translation-select option,
+html.aurora .settings-field select option { background: var(--au-panel-solid); }
+
+/* ── Settings cards ── */
+html.aurora .settings-card {
+  background: var(--au-panel) !important;
+  border: 1px solid var(--au-line) !important;
+  border-radius: 18px !important;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+html.aurora .settings-card:hover { border-color: rgba(167, 139, 250, 0.35) !important; box-shadow: 0 0 30px rgba(139, 92, 246, 0.15); }
+html.aurora .settings-save-btn { background: var(--au-grad); box-shadow: 0 6px 22px rgba(236, 72, 153, 0.35); }
+html.aurora .settings-save-btn:hover { transform: translateY(-1px); }
+
+/* ── Live Mode read-along ── */
+html.aurora .ra-word.current {
+  background: var(--au-grad);
+  color: #fff;
+  border-radius: 5px;
+  box-shadow: 0 0 14px rgba(236, 72, 153, 0.45);
+}
+html.aurora .ctx-verse { border-radius: 10px; transition: background .15s ease, transform .15s ease; }
+html.aurora .ctx-verse:hover { transform: translateX(2px); }
+html.aurora .ctx-verse.current { background: var(--au-grad-soft); box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.35); }
+
+/* ── Slide thumbnails ── */
+html.aurora .deck-page-thumb,
+html.aurora .deck-lib-thumb,
+html.aurora .default-bg-swatch {
+  border-radius: 12px;
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+html.aurora .deck-page-thumb:hover,
+html.aurora .deck-lib-thumb:hover,
+html.aurora .default-bg-swatch:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(167, 139, 250, 0.5);
+}
+html.aurora .deck-page-thumb.active { box-shadow: 0 0 0 2px var(--au-lilac), var(--au-glow); }
+
+/* ── Scrollbars ── */
+html.aurora ::-webkit-scrollbar { width: 10px; height: 10px; }
+html.aurora ::-webkit-scrollbar-track { background: transparent; }
+html.aurora ::-webkit-scrollbar-thumb {
+  background: rgba(167, 139, 250, 0.25);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 10px;
+}
+html.aurora ::-webkit-scrollbar-thumb:hover { background-color: rgba(167, 139, 250, 0.5); }
+
+/* ── Keyboard focus that is easy to see ── */
+html.aurora button:focus-visible,
+html.aurora .menu-item:focus-visible {
+  outline: 2px solid var(--au-lilac);
+  outline-offset: 2px;
+}
+
+/* ── Respect reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  html.aurora *,
+  html.aurora *::before,
+  html.aurora *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Lucide swaps each <i> for an <svg>, so space the menu icons here */
+html.aurora .menu-item svg { width: 20px; height: 20px; margin-right: 14px; flex-shrink: 0; }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Live Mode: the Daylight layout in Aurora colours. Two columns: what is on
+   the projector, the mic and what is being heard on the left; the chapter being
+   read, manual search, audio and the recap on the right. Ids and handlers are
+   unchanged; the JS still sets its own inline styles, matched below.
+   ───────────────────────────────────────────────────────────────────────────── */
+html.aurora #liveModeContent { padding: 24px 28px !important; }
+html.aurora #liveModeContent .lm-grid {
+  max-width: 1400px !important;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 18px 22px;
+  align-items: start;
+}
+html.aurora #liveModeContent .lm-top { grid-column: 1 / -1; }
+html.aurora #liveModeContent .lm-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+html.aurora #liveModeContent .lm-col > * { margin: 0 !important; }
+@media (max-width: 1100px) {
+  html.aurora #liveModeContent .lm-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* header row and mode line */
+html.aurora #liveModeContent .lm-top h3 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 30px !important;
+  font-weight: 600;
+  color: #fff !important;
+  letter-spacing: -0.2px;
+}
+html.aurora #modeDescription {
+  background: var(--au-grad-soft) !important;
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  border-radius: 12px !important;
+  color: #d8d3f5 !important;
+  margin: 14px 0 0 !important;
+}
+
+/* cards: glass instead of flat navy */
+html.aurora #liveModeContent [style*="rgba(26,26,46,0.9)"]:not(#micBtn),
+html.aurora #liveModeContent [style*="rgba(26, 26, 46, 0.9)"]:not(#micBtn) {
+  background: var(--au-panel) !important;
+  border: 1px solid var(--au-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+html.aurora #liveModeContent input,
+html.aurora #liveModeContent select {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--au-line) !important;
+  border-radius: 10px !important;
+}
+html.aurora #liveModeContent input:focus,
+html.aurora #liveModeContent select:focus { border-color: var(--au-line-hi) !important; box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25); }
+html.aurora #liveModeContent select option { background: var(--au-panel-solid); }
+
+/* switches */
+html.aurora #autoModeToggle,
+html.aurora #autoAdvanceToggle { transition: background .25s ease, box-shadow .25s ease !important; }
+html.aurora #autoModeToggle[style*="#ec4899"], html.aurora #autoModeToggle[style*="236, 72, 153"],
+html.aurora #autoAdvanceToggle[style*="#ec4899"], html.aurora #autoAdvanceToggle[style*="236, 72, 153"] {
+  background: var(--au-grad) !important;
+  box-shadow: 0 0 16px rgba(236, 72, 153, 0.45);
+}
+html.aurora #autoModeToggle[style*="#374151"], html.aurora #autoModeToggle[style*="55, 65, 81"],
+html.aurora #autoAdvanceToggle[style*="#374151"], html.aurora #autoAdvanceToggle[style*="55, 65, 81"] {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* listen bar: the mic, its status and what it is following, in one row */
+html.aurora #liveModeContent .lm-mic {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "mic status" "mic det" "mic follow";
+  align-items: center;
+  column-gap: 20px;
+  row-gap: 4px;
+  text-align: left !important;
+  padding: 18px 22px;
+  border-radius: 20px;
+  background: var(--au-panel);
+  border: 1px solid var(--au-line);
+}
+html.aurora #micBtn { grid-area: mic; margin: 0 !important; width: 84px !important; height: 84px !important; }
+html.aurora #listeningStatus { grid-area: status; font-size: 16px !important; font-weight: 600; color: #e9e5ff !important; }
+html.aurora #detectionStatus { grid-area: det; text-align: left !important; margin: 0 !important; color: var(--au-muted) !important; }
+html.aurora #followingLine { grid-area: follow; justify-self: start; margin: 4px 0 0 !important; }
+html.aurora #micBtn:not([style*="pulse"]) {
+  background: var(--au-glass) !important;
+  border: 2px solid rgba(167, 139, 250, 0.45) !important;
+}
+html.aurora #micBtn:not([style*="pulse"]) svg { color: #c4b5fd !important; }
+html.aurora #micBtn:not([style*="pulse"]):hover { transform: scale(1.04); box-shadow: var(--au-glow); }
+html.aurora #micBtn[style*="pulse"] {
+  background: var(--au-grad) !important;
+  border: 2px solid rgba(255, 255, 255, 0.5) !important;
+  animation: au-mic 1.6s ease-out infinite !important;
+}
+html.aurora #micBtn[style*="pulse"] svg { color: #fff !important; }
+@keyframes au-mic {
+  0% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.55), 0 0 30px rgba(139, 92, 246, 0.5); }
+  100% { box-shadow: 0 0 0 18px rgba(236, 72, 153, 0), 0 0 30px rgba(139, 92, 246, 0.5); }
+}
+
+/* "Now on projector" becomes the hero card */
+html.aurora #lastDisplayedCard {
+  padding: 26px 30px !important;
+  border-radius: 22px !important;
+  background: radial-gradient(120% 140% at 0% 0%, rgba(139, 92, 246, 0.28), rgba(18, 15, 44, 0.85) 55%) !important;
+  border: 1px solid rgba(167, 139, 250, 0.45) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 50px rgba(139, 92, 246, 0.22);
+  animation: au-rise .4s ease both;
+}
+html.aurora #lastDisplayedCard > div:first-child::before {
+  content: '';
+  display: inline-block;
+  width: 8px; height: 8px; margin-right: 8px;
+  border-radius: 50%;
+  background: var(--au-live);
+  vertical-align: 1px;
+  animation: au-ring 1.6s ease-out infinite;
+}
+html.aurora #lastDisplayedRef { font-size: 13px !important; letter-spacing: 2px; text-transform: uppercase; color: #ede4ff !important; }
+html.aurora #lastDisplayedText {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: normal !important;
+  font-size: 27px !important;
+  line-height: 1.4 !important;
+  color: #fff !important;
+}
+
+/* heard matches: the top one glows */
+html.aurora #liveCandidates { border-radius: 18px !important; border: 1px solid rgba(236, 72, 153, 0.4) !important; background: var(--au-panel) !important; }
+html.aurora #liveCandidateRows > div { border-radius: 12px !important; transition: transform .15s ease; animation: au-rise .25s ease both; }
+html.aurora #liveCandidateRows > div:hover { transform: translateX(3px); }
+html.aurora #liveCandidateRows > div:first-child { background: var(--au-grad-soft) !important; border-color: var(--au-line-hi) !important; box-shadow: var(--au-glow); }
+
+html.aurora #suggestBanner { border-radius: 18px !important; box-shadow: 0 0 40px rgba(139, 92, 246, 0.25); animation: au-rise .3s ease both; }
+
+/* "Now reading": the chapter the pastor is in, current verse lit */
+html.aurora #chapterContextPanel { border-radius: 20px !important; }
+html.aurora #chapterContextList { max-height: 420px !important; gap: 6px !important; }
+html.aurora #chapterContextList .ctx-verse { flex-shrink: 0; padding: 10px 12px; border: 1px solid transparent; color: #c9c3ec; }
+html.aurora #chapterContextList .ctx-verse:hover { background: var(--au-glass-hi); border-color: var(--au-line); }
+html.aurora #chapterContextList .ctx-verse.current { color: #fff; border-color: var(--au-line-hi); position: relative; overflow: hidden; }
+html.aurora #chapterContextList .ctx-verse.current::after {
+  content: '';
+  position: absolute; left: 0; bottom: 0; height: 2px;
+  background: var(--au-grad);
+  animation: au-read 7s linear infinite;
+}
+@keyframes au-read { from { width: 0; } to { width: 100%; } }
+
+html.aurora #readAlongText, html.aurora #liveTranscript { scrollbar-width: thin; }
+html.aurora #recentDetectionsList > div { border-radius: 10px !important; transition: transform .15s ease; }
+html.aurora #recentDetectionsList > div:hover { transform: translateY(-2px); }

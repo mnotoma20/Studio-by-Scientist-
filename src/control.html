@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html class="aurora">
 <head>
   <meta charset="UTF-8">
+  <script>try { if (localStorage.getItem('studioClassicLook') === '1') document.documentElement.classList.remove('aurora'); } catch (e) {}</script>
   <title>Studio - Control Panel</title>
   <link rel="icon" type="image/png" href="../assets/logo.png">
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -985,6 +986,7 @@
   }
 
   </style>
+  <link rel="stylesheet" href="aurora.css">
 </head>
 <body>
 
@@ -993,7 +995,7 @@
   <div class="container">
   
   <!-- TOP HEADER WITH LOGO -->
-  <div style="
+  <div id="topHeader" style="
     position: fixed;
     top: 0;
     left: 0;
@@ -2077,8 +2079,9 @@
   </div>
 
   <div id="liveModeContent" style="display: none; padding: 30px;">
-    <div style="max-width: 800px; margin: 0 auto;">
+    <div class="lm-grid" style="max-width: 800px; margin: 0 auto;">
 
+      <div class="lm-top">
       <!-- Auto / Suggest + Auto-advance toggles -->
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
         <div>
@@ -2117,38 +2120,11 @@
         <strong style="color: #ec4899;">Suggest Mode:</strong> When a scripture is detected, a confirmation banner appears. You click to display.
       </div>
 
-      <!-- Manual override search (operator fallback when AI detection misses) -->
-      <div style="background: rgba(26,26,46,0.9); border: 1px solid rgba(167,139,250,0.2); border-radius: 10px; padding: 12px 16px; margin-bottom: 20px;">
-        <div style="color: #6b7280; font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 8px;">MANUAL OVERRIDE — SEARCH &amp; DISPLAY</div>
-        <div style="display: flex; gap: 8px;">
-          <input id="liveSearchInput" type="text" placeholder='e.g. "jn 3:16", "john 3 16", or "the prodigal son"'
-            onkeydown="if(event.key==='Enter') liveManualSearch()"
-            style="flex: 1; padding: 8px 12px; background: rgba(45,45,74,0.8); border: 1px solid rgba(167,139,250,0.3); border-radius: 8px; color: #fff; font-size: 13px; outline: none;">
-          <button onclick="liveManualSearch()"
-            style="padding: 8px 16px; background: linear-gradient(135deg, #ec4899 0%, #a78bfa 100%); border: none; border-radius: 8px; color: #fff; font-weight: 700; cursor: pointer; font-size: 12px; white-space: nowrap;">
-            Display
-          </button>
-        </div>
-        <div id="liveSearchFeedback" style="display: none; font-size: 12px; margin-top: 8px; color: #a78bfa;"></div>
       </div>
 
-      <!-- Audio device selector -->
-      <div style="background: rgba(26,26,46,0.9); border: 1px solid rgba(167,139,250,0.2); border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
-        <span style="color: #9ca3af; font-size: 12px; font-weight: 600; white-space: nowrap;">🎤 Audio Input:</span>
-        <select id="audioDeviceSelect" style="flex:1; padding: 6px 10px; background: rgba(45,45,74,0.8); border: 1px solid rgba(167,139,250,0.3); border-radius: 6px; color: #fff; font-size: 12px; outline: none;"
-          onchange="selectedAudioDeviceId = this.value; localStorage.setItem('audioDeviceId', this.value);">
-          <option value="">Default Microphone</option>
-        </select>
-        <button id="audioRefreshBtn" onclick="refreshAudioDevices(true)" title="Refresh devices" style="background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.2); color: #9ca3af; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px;">↺</button>
-        <span style="color: #9ca3af; font-size: 12px; font-weight: 600; white-space: nowrap;">Boost:</span>
-        <select id="audioBoostSelect" title="Auto raises a weak signal for you; pick a fixed level if the source is very quiet" onchange="localStorage.setItem('audioBoost', this.value)" style="padding: 6px 8px; background: rgba(45,45,74,0.8); border: 1px solid rgba(167,139,250,0.3); border-radius: 6px; color: #fff; font-size: 12px; outline: none;">
-          <option value="0">Auto</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
-        </select>
-      </div>
-      <div id="audioDiagnostics" style="color: #6b7280; font-size: 11px; margin: -12px 0 16px 4px; min-height: 14px;"></div>
-
+      <div class="lm-col lm-main">
       <!-- Mic button -->
-      <div style="text-align: center; margin-bottom: 30px;">
+      <div class="lm-mic" style="text-align: center; margin-bottom: 30px;">
         <button id="micBtn" onclick="toggleListening()" style="
           width: 100px; height: 100px; border-radius: 50%;
           border: 3px solid rgba(236,72,153,0.4); background: rgba(26,26,46,0.9);
@@ -2159,6 +2135,13 @@
         <div id="listeningStatus" style="color: #6b7280; font-size: 14px;">Click mic to start listening</div>
         <div id="detectionStatus" style="color: #6b7280; font-size: 12px; margin-top: 8px; min-height: 16px; text-align: center;"></div>
         <div id="followingLine" style="display:none;margin-top:10px;padding:7px 14px;border-radius:999px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.35);color:#e9d5ff;font-size:13px;text-align:center;"></div>
+      </div>
+
+      <!-- Last displayed card -->
+      <div id="lastDisplayedCard" style="display: none; margin-top: 16px; background: rgba(26,26,46,0.9); border: 2px solid rgba(236,72,153,0.3); border-radius: 12px; padding: 16px;">
+        <div style="color: #ec4899; font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 8px;">NOW ON PROJECTOR</div>
+        <div id="lastDisplayedRef" style="color: #a78bfa; font-size: 15px; font-weight: 600; margin-bottom: 6px;"></div>
+        <div id="lastDisplayedText" style="color: #d1d5db; font-size: 13px; line-height: 1.6; font-style: italic;"></div>
       </div>
 
       <!-- Live scripture matches — updates word by word while the pastor speaks -->
@@ -2204,18 +2187,44 @@
         </div>
       </div>
 
+      </div>
+
+      <div class="lm-col lm-side">
       <!-- Chapter context (operator only) — surrounding verses for the detected verse -->
       <div id="chapterContextPanel" style="display: none; margin-top: 16px; background: rgba(26,26,46,0.9); border: 2px solid rgba(167,139,250,0.25); border-radius: 12px; padding: 20px;">
         <div style="color: #6b7280; font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 12px;">CHAPTER CONTEXT <span id="chapterContextRef" style="color: #a78bfa; letter-spacing: 0;"></span></div>
         <div id="chapterContextList" style="display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto;"></div>
       </div>
 
-      <!-- Last displayed card -->
-      <div id="lastDisplayedCard" style="display: none; margin-top: 16px; background: rgba(26,26,46,0.9); border: 2px solid rgba(236,72,153,0.3); border-radius: 12px; padding: 16px;">
-        <div style="color: #ec4899; font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 8px;">NOW ON PROJECTOR</div>
-        <div id="lastDisplayedRef" style="color: #a78bfa; font-size: 15px; font-weight: 600; margin-bottom: 6px;"></div>
-        <div id="lastDisplayedText" style="color: #d1d5db; font-size: 13px; line-height: 1.6; font-style: italic;"></div>
+      <!-- Manual override search (operator fallback when AI detection misses) -->
+      <div style="background: rgba(26,26,46,0.9); border: 1px solid rgba(167,139,250,0.2); border-radius: 10px; padding: 12px 16px; margin-bottom: 20px;">
+        <div style="color: #6b7280; font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 8px;">MANUAL OVERRIDE — SEARCH &amp; DISPLAY</div>
+        <div style="display: flex; gap: 8px;">
+          <input id="liveSearchInput" type="text" placeholder='e.g. "jn 3:16", "john 3 16", or "the prodigal son"'
+            onkeydown="if(event.key==='Enter') liveManualSearch()"
+            style="flex: 1; padding: 8px 12px; background: rgba(45,45,74,0.8); border: 1px solid rgba(167,139,250,0.3); border-radius: 8px; color: #fff; font-size: 13px; outline: none;">
+          <button onclick="liveManualSearch()"
+            style="padding: 8px 16px; background: linear-gradient(135deg, #ec4899 0%, #a78bfa 100%); border: none; border-radius: 8px; color: #fff; font-weight: 700; cursor: pointer; font-size: 12px; white-space: nowrap;">
+            Display
+          </button>
+        </div>
+        <div id="liveSearchFeedback" style="display: none; font-size: 12px; margin-top: 8px; color: #a78bfa;"></div>
       </div>
+
+      <!-- Audio device selector -->
+      <div style="background: rgba(26,26,46,0.9); border: 1px solid rgba(167,139,250,0.2); border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
+        <span style="color: #9ca3af; font-size: 12px; font-weight: 600; white-space: nowrap;">🎤 Audio Input:</span>
+        <select id="audioDeviceSelect" style="flex:1; padding: 6px 10px; background: rgba(45,45,74,0.8); border: 1px solid rgba(167,139,250,0.3); border-radius: 6px; color: #fff; font-size: 12px; outline: none;"
+          onchange="selectedAudioDeviceId = this.value; localStorage.setItem('audioDeviceId', this.value);">
+          <option value="">Default Microphone</option>
+        </select>
+        <button id="audioRefreshBtn" onclick="refreshAudioDevices(true)" title="Refresh devices" style="background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.2); color: #9ca3af; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px;">↺</button>
+        <span style="color: #9ca3af; font-size: 12px; font-weight: 600; white-space: nowrap;">Boost:</span>
+        <select id="audioBoostSelect" title="Auto raises a weak signal for you; pick a fixed level if the source is very quiet" onchange="localStorage.setItem('audioBoost', this.value)" style="padding: 6px 8px; background: rgba(45,45,74,0.8); border: 1px solid rgba(167,139,250,0.3); border-radius: 6px; color: #fff; font-size: 12px; outline: none;">
+          <option value="0">Auto</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+        </select>
+      </div>
+      <div id="audioDiagnostics" style="color: #6b7280; font-size: 11px; margin: -12px 0 16px 4px; min-height: 14px;"></div>
 
       <!-- Recent detections -->
       <div id="serviceRecapCard" style="margin-top:20px;background:rgba(26,26,46,0.9);border:1px solid rgba(245,158,11,0.3);border-radius:12px;padding:16px 18px;">
@@ -2231,6 +2240,8 @@
       <div id="recentDetectionsPanel" style="display: none; margin-top: 16px;">
         <div style="color: #6b7280; font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 10px;">RECENT DETECTIONS</div>
         <div id="recentDetectionsList" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+      </div>
+
       </div>
 
     </div>
@@ -2333,6 +2344,14 @@
       <div class="settings-card-header">
         <i data-lucide="palette" style="width: 20px; height: 20px; color: #a78bfa;"></i>
         <h3>Appearance</h3>
+      </div>
+      <div class="settings-field" style="margin-bottom: 16px;">
+        <label>Look</label>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" id="lookAuroraBtn" class="pos-btn" onclick="setAppLook('aurora')">Aurora (new)</button>
+          <button type="button" id="lookClassicBtn" class="pos-btn" onclick="setAppLook('classic')">Classic</button>
+        </div>
+        <p style="color: #6b7280; font-size: 12px; margin: 8px 0 0 0;">Changes only how this window looks. The projector is not affected.</p>
       </div>
       <div class="settings-field" style="margin-bottom: 16px;">
         <label>Church Logo</label>
@@ -2638,6 +2657,16 @@
   // ---- LIVE TOGGLE ----
   let isLive = false;
 
+  function setAppLook(look) {
+    const classic = look === 'classic';
+    document.documentElement.classList.toggle('aurora', !classic);
+    try { localStorage.setItem('studioClassicLook', classic ? '1' : '0'); } catch (e) {}
+    const a = document.getElementById('lookAuroraBtn'), c = document.getElementById('lookClassicBtn');
+    if (a) a.classList.toggle('active', !classic);
+    if (c) c.classList.toggle('active', classic);
+  }
+  document.addEventListener('DOMContentLoaded', () => setAppLook(document.documentElement.classList.contains('aurora') ? 'aurora' : 'classic'));
+
   async function toggleLive() {
     const btn = document.getElementById('goLiveBtn');
     if (!isLive) {
@@ -2646,12 +2675,14 @@
         isLive = true;
         btn.textContent = '■ END LIVE';
         btn.style.background = '#374151';
+        btn.classList.add('is-live');
       }
     } else {
       await ipcRenderer.invoke('end-live');
       isLive = false;
       btn.textContent = '● GO LIVE';
       btn.style.background = 'linear-gradient(135deg, #ec4899, #a78bfa)';
+      btn.classList.remove('is-live');
     }
   }
 
