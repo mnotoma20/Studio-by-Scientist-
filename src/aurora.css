@@ -40,20 +40,17 @@ html.aurora body::after {
   z-index: 0;
   pointer-events: none;
   border-radius: 50%;
-  will-change: transform;
 }
 html.aurora body::before {
   left: -12vw; top: -30vh; width: 60vw; height: 80vh;
   background: radial-gradient(closest-side, rgba(139, 92, 246, 0.42), rgba(139, 92, 246, 0));
-  animation: au-drift-a 18s ease-in-out infinite alternate;
 }
 html.aurora body::after {
   right: -14vw; bottom: -34vh; width: 64vw; height: 84vh;
   background: radial-gradient(closest-side, rgba(236, 72, 153, 0.28), rgba(236, 72, 153, 0));
-  animation: au-drift-b 22s ease-in-out infinite alternate;
 }
-@keyframes au-drift-a { to { transform: translate(14vw, 10vh) scale(1.15); } }
-@keyframes au-drift-b { to { transform: translate(-12vw, -8vh) scale(0.9); } }
+/* The glow stays still: a moving background behind see-through panels makes the
+   computer repaint them every frame, which showed up as lag during Live Mode. */
 
 /* ── Header ── */
 html.aurora #topHeader {
@@ -92,10 +89,8 @@ html.aurora .content-area,
 html.aurora #scheduleContent,
 html.aurora #backgroundsContent { background: transparent !important; }
 html.aurora .sidebar {
-  background: rgba(10, 8, 30, 0.55);
+  background: rgba(10, 8, 30, 0.72);
   border-right: 1px solid var(--au-line);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   z-index: 1;
 }
 html.aurora .content-area { z-index: 1; }
@@ -454,7 +449,7 @@ html.aurora #lastDisplayedText {
 
 /* heard matches: the top one glows */
 html.aurora #liveCandidates { border-radius: 18px !important; border: 1px solid rgba(236, 72, 153, 0.4) !important; background: var(--au-panel) !important; }
-html.aurora #liveCandidateRows > div { border-radius: 12px !important; transition: transform .15s ease; animation: au-rise .25s ease both; }
+html.aurora #liveCandidateRows > div { border-radius: 12px !important; transition: transform .15s ease; }  /* rebuilt on every word: no entrance animation */
 html.aurora #liveCandidateRows > div:hover { transform: translateX(3px); }
 html.aurora #liveCandidateRows > div:first-child { background: var(--au-grad-soft) !important; border-color: var(--au-line-hi) !important; box-shadow: var(--au-glow); }
 
@@ -468,11 +463,12 @@ html.aurora #chapterContextList .ctx-verse:hover { background: var(--au-glass-hi
 html.aurora #chapterContextList .ctx-verse.current { color: #fff; border-color: var(--au-line-hi); position: relative; overflow: hidden; }
 html.aurora #chapterContextList .ctx-verse.current::after {
   content: '';
-  position: absolute; left: 0; bottom: 0; height: 2px;
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
   background: var(--au-grad);
+  transform-origin: left;
   animation: au-read 7s linear infinite;
 }
-@keyframes au-read { from { width: 0; } to { width: 100%; } }
+@keyframes au-read { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 html.aurora #readAlongText, html.aurora #liveTranscript { scrollbar-width: thin; }
 html.aurora #recentDetectionsList > div { border-radius: 10px !important; transition: transform .15s ease; }

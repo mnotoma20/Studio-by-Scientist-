@@ -96,6 +96,7 @@ function tokenize(text) {
   const s = String(text || '').toLowerCase()
     .replace(/(\d+)\s*:\s*(\d+)/g, '$1 verse $2')
     .replace(/(\d+)\s*[-–—]\s*(\d+)/g, '$1 to $2')
+    .replace(/['’]s\b/g, '')                 // "Mark's 3:2" -> "Mark 3:2"
     .replace(/[^a-z0-9\s]/g, ' ');
   return convertNumbers(s.split(/\s+/).filter(Boolean));
 }
@@ -154,6 +155,10 @@ function parseReference(text) {
       const key = tokens.slice(i, i + l).join(' ');
       if (i + l <= tokens.length && ALIASES[key]) { book = ALIASES[key]; len = l; }
     }
+    if (!book && /s$/.test(tokens[i]) && ALIASES[tokens[i].slice(0, -1)] && /^\d+$/.test(tokens[i + 1] || '')) {
+      // "Marks 3:2", "Johns 3 16": speech-to-text often adds an s to a book name
+      book = ALIASES[tokens[i].slice(0, -1)]; len = 1;
+    }
     if (!book) {
       // Mishearing of a long book name, only trusted when a number follows (reference-shaped)
       const next = tokens[i + 1];
@@ -205,6 +210,9 @@ function parseRelative(text) {
   const tokens = tokenize(text);
   for (let i = tokens.length - 2; i >= 0; i--) {
     if (!VERSE_WORDS.has(tokens[i]) || !/^\d+$/.test(tokens[i + 1])) continue;
+    // "<word> 3 verse 2" (from "<word> 3:2") is a chapter:verse whose book wasn't recognised --
+    // never the verse of the chapter on screen. Do nothing rather than jump to the wrong place.
+    if (/^\d+$/.test(tokens[i - 1] || '') && tokens[i - 2] !== 'chapter') return null;
     // the end of a range ("verse 1 to verse 3"), not a new reference: the range starts earlier
     if (i >= 3 && RANGE_WORDS.has(tokens[i - 1]) && /^\d+$/.test(tokens[i - 2]) && VERSE_WORDS.has(tokens[i - 3])) continue;
     let chapter = null, from = i;
