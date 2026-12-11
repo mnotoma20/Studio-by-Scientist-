@@ -473,3 +473,8 @@ html.aurora #chapterContextList .ctx-verse.current::after {
 html.aurora #readAlongText, html.aurora #liveTranscript { scrollbar-width: thin; }
 html.aurora #recentDetectionsList > div { border-radius: 10px !important; transition: transform .15s ease; }
 html.aurora #recentDetectionsList > div:hover { transform: translateY(-2px); }
+
+/* Audio input card: keep Boost inside it in the narrow side column (wrap instead of spilling out) */
+html.aurora #liveModeContent div:has(> #audioDeviceSelect) { flex-wrap: wrap; row-gap: 10px !important; }
+html.aurora #audioDeviceSelect { flex: 1 1 160px !important; min-width: 0; }
+html.aurora #audioDiagnostics:empty { display: none; }
