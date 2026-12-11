@@ -8820,6 +8820,20 @@ function liveRelativeNav(tail, settled) {
     showLiveReference(reference);
     return true;
   };
+  // "... verse 1 [pause] to 3": the verse already went up; the rest of the sentence only sets
+  // where the range stops (so reading follows 1, 2, 3 and stops), it never jumps ahead to 3
+  const tt = matcherTokenize(tail);
+  if (tt.length && ['to', 'through', 'thru', 'until'].includes(tt[0]) && base.verse) {
+    let j = 1;
+    if (['verse', 'verses', 'vs', 'versus'].includes(tt[j])) j++;
+    if (/^\d+$/.test(tt[j] || '')) {
+      const end = parseInt(tt[j], 10);
+      if (end > base.verse && end - base.verse <= 60) liveRange = { book: base.book, chapter: base.chapter, start: base.verse, end };
+      liveOffset = liveText.length;
+      return true;
+    }
+    if (j >= tt.length) return true;   // "to" / "to verse" -- the number is still coming
+  }
   const rel = parseRelative(tail);
   if (rel) {
     // still being spoken ("verse ten ... to twelve")? wait for the number to finish or a pause

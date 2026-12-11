@@ -131,6 +131,17 @@ function fuzzyBook(token) {
 const VERSE_WORDS = new Set(['verse', 'verses', 'vs', 'versus']);
 const RANGE_WORDS = new Set(['to', 'through', 'thru', 'until']);
 
+// "to 3", "through verse 3", "to verses 3": the end of a verse range starting at tokens[k].
+// { end, k } when complete; { pending: true } when the speaker is mid-range ("verses 1 to ...").
+function readRangeEnd(tokens, k) {
+  if (!RANGE_WORDS.has(tokens[k])) return null;
+  let j = k + 1;
+  if (VERSE_WORDS.has(tokens[j])) j++;
+  if (/^\d+$/.test(tokens[j] || '')) return { end: parseInt(tokens[j], 10), k: j + 1 };
+  if (j >= tokens.length) return { pending: true };
+  return null;
+}
+
 // Finds the most recent spoken reference. `end` is the token index just past it; `tokenCount`
 // the transcript length -- the live engine uses them to tell a finished reference from one still
 // being spoken ("John three sixteen" vs "John three").
@@ -162,7 +173,9 @@ function parseReference(text) {
     if (VERSE_WORDS.has(tokens[k])) k++;
     if (/^\d+$/.test(tokens[k] || '')) {
       verse = parseInt(tokens[k], 10); k++;
-      if (RANGE_WORDS.has(tokens[k]) && /^\d+$/.test(tokens[k + 1] || '')) { verseEnd = parseInt(tokens[k + 1], 10); k += 2; }
+      const r = readRangeEnd(tokens, k);
+      if (r && r.pending) k = tokens.length;          // still being spoken: wait for the end number
+      else if (r) { verseEnd = r.end; k = r.k; }
     } else {
       // "2 Chronicles chapter 15, please give us from verse 10": a few ordinary words can sit
       // between the chapter and the verse. Stop at anything that looks like another reference.
@@ -171,7 +184,9 @@ function parseReference(text) {
         if (/^\d+$/.test(t) || ALIASES[t]) break;
         if (VERSE_WORDS.has(t) && /^\d+$/.test(tokens[g + 1] || '')) {
           verse = parseInt(tokens[g + 1], 10); k = g + 2;
-          if (RANGE_WORDS.has(tokens[k]) && /^\d+$/.test(tokens[k + 1] || '')) { verseEnd = parseInt(tokens[k + 1], 10); k += 2; }
+          const r = readRangeEnd(tokens, k);
+          if (r && r.pending) k = tokens.length;
+          else if (r) { verseEnd = r.end; k = r.k; }
           break;
         }
       }
@@ -190,6 +205,8 @@ function parseRelative(text) {
   const tokens = tokenize(text);
   for (let i = tokens.length - 2; i >= 0; i--) {
     if (!VERSE_WORDS.has(tokens[i]) || !/^\d+$/.test(tokens[i + 1])) continue;
+    // the end of a range ("verse 1 to verse 3"), not a new reference: the range starts earlier
+    if (i >= 3 && RANGE_WORDS.has(tokens[i - 1]) && /^\d+$/.test(tokens[i - 2]) && VERSE_WORDS.has(tokens[i - 3])) continue;
     let chapter = null, from = i;
     if (tokens[i - 2] === 'chapter' && /^\d+$/.test(tokens[i - 1])) { chapter = parseInt(tokens[i - 1], 10); from = i - 2; }
     // a book name just before means a full reference, not a relative one
@@ -197,7 +214,9 @@ function parseRelative(text) {
     for (let b = Math.max(0, from - 3); b < from; b++) if (ALIASES[tokens[b]]) hasBook = true;
     if (hasBook) return null;
     let k = i + 2, verseEnd = null;
-    if (RANGE_WORDS.has(tokens[k]) && /^\d+$/.test(tokens[k + 1] || '')) { verseEnd = parseInt(tokens[k + 1], 10); k += 2; }
+    const r = readRangeEnd(tokens, k);
+    if (r && r.pending) k = tokens.length;
+    else if (r) { verseEnd = r.end; k = r.k; }
     return { chapter, verse: parseInt(tokens[i + 1], 10), verseEnd, end: k, tokenCount: tokens.length };
   }
   return null;
