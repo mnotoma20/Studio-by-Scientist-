@@ -1822,11 +1822,44 @@ const TRANSLATION_ALIASES = {
   hau: 'hau', hausa: 'hau', 'hausa bible': 'hau',
 };
 
+// Versions the app can't ship (copyright) but a church can import from its own files in
+// Settings > Bibles. A spoken name resolves to one of these only if it has been imported.
+const IMPORTABLE_ALIASES = {
+  niv: 'niv', 'new international': 'niv',
+  nkjv: 'nkjv', 'new king james': 'nkjv',
+  amp: 'amp', amplified: 'amp', ampc: 'ampc', 'amplified classic': 'ampc',
+  msg: 'msg', message: 'msg',
+  tpt: 'tpt', passion: 'tpt', 'passion translation': 'tpt',
+  tlb: 'tlb', 'living bible': 'tlb', living: 'tlb',
+  nasb: 'nasb', 'new american standard': 'nasb',
+  csb: 'csb', 'christian standard': 'csb', hcsb: 'hcsb', holman: 'hcsb', 'holman christian standard': 'hcsb',
+  lsb: 'lsb', 'legacy standard': 'lsb',
+  rsv: 'rsv', 'revised standard': 'rsv', nrsv: 'nrsv', 'new revised standard': 'nrsv',
+  gnb: 'gnb', gnt: 'gnb', 'good news': 'gnb', 'good news bible': 'gnb', 'good news translation': 'gnb',
+  cev: 'cev', 'contemporary english': 'cev',
+  erv: 'erv', 'easy to read': 'erv', 'easy-to-read': 'erv',
+  gw: 'gw', "god's word": 'gw', 'gods word': 'gw',
+  ncv: 'ncv', 'new century': 'ncv',
+  net: 'net', 'net bible': 'net', 'new english translation': 'net',
+  acv: 'acv',
+};
+
 function resolveTranslationCode(heard) {
   const raw = (heard || '').trim().toLowerCase();
-  if (TRANSLATION_ALIASES[raw]) return TRANSLATION_ALIASES[raw];
-  const stripped = raw.replace(/\bthe\b/g, '').replace(/\bversion\b|\btranslation\b/g, '').replace(/\s+/g, ' ').trim();
-  return TRANSLATION_ALIASES[stripped] || null;
+  const stripped = raw.replace(/\bthe\b/g, '').replace(/\bversion\b|\btranslation\b|\bbible\b/g, '').replace(/\s+/g, ' ').trim();
+  for (const key of [raw, stripped]) if (TRANSLATION_ALIASES[key]) return TRANSLATION_ALIASES[key];
+
+  // An imported Bible: by its own label/code, or a well-known name for it. "Amplified" finds an
+  // imported AMPC when no plain AMP was added, "NASB" finds NASB'20.
+  const imported = localBible.listImported();
+  const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const direct = imported.find((b) => [squash(raw), squash(stripped)].includes(squash(b.label)) || [raw, stripped].includes(b.code));
+  if (direct) return direct.code;
+  const known = IMPORTABLE_ALIASES[raw] || IMPORTABLE_ALIASES[stripped];
+  if (!known) return null;
+  const hit = imported.find((b) => b.code === known) || imported.find((b) => b.code.startsWith(known))
+    || (known === 'gnb' && imported.find((b) => b.code.startsWith('gnt')));
+  return hit ? hit.code : null;
 }
 
 // Neither the ESV nor NLT API returns per-verse JSON for a whole chapter --
@@ -1967,15 +2000,44 @@ async function fetchNltPassage(query) {
 // licensed ESV/NLT), so callers (display, auto-advance, the chapter-context panel) don't need
 // to know or care which translation is active.
 const localBible = require('./localBible');
+localBible.setUserDir(path.join(app.getPath('userData'), 'bibles'));
 
-// KJV, ASV, BSB, Darby and YLT never need the internet (the text ships in the app). Any other
-// translation tries its online source first and, if that fails (no Wi-Fi, bad key), falls back to the local KJV and says so via
-// `fallbackTranslation`, so the operator still gets scripture on screen instead of an error.
+// Settings > Bibles: a church adds its own Bible XML files (Zefania / Beblia / OSIS-style). They're
+// saved on this computer only -- see localBible.js.
+ipcMain.handle('bibles-list-imported', () => localBible.listImported());
+ipcMain.handle('bibles-import', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(controlWindow, {
+    title: 'Add Bibles from files',
+    properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'Bible XML', extensions: ['xml', 'zefania', 'osis'] }],
+  });
+  if (canceled || !filePaths.length) return { canceled: true, added: [], skipped: [], errors: [] };
+  try { return { canceled: false, ...(await localBible.importBibleFiles(filePaths)) }; }
+  catch (e) { return { canceled: false, added: [], skipped: [], errors: [e.message] }; }
+});
+ipcMain.handle('bibles-remove', (_e, code) => localBible.removeImported(code));
+ipcMain.handle('bibles-rename', (_e, code, label) => localBible.renameImported(code, label));
+
+// Translations with somewhere to fetch from online; an imported Bible has none, so a verse it
+// lacks (e.g. a partial file) goes straight to the labelled KJV fallback rather than to
+// bible-api.com, which would quietly answer in KJV under the imported Bible's name.
+function hasOnlineSource(trans) {
+  return FREE_BIBLE_TRANSLATIONS.has(trans) || trans === 'esv' || trans === 'nlt';
+}
+
+// The bundled Bibles never need the internet (the text ships in the app), nor do ones the church
+// imported. Any other translation tries its online source first and, if that fails (no Wi-Fi, bad
+// key), falls back to the local KJV and says so via `fallbackTranslation`, so the operator still
+// gets scripture on screen instead of an error.
 async function fetchVerseInTranslation(reference, translation) {
   const trans = (translation || 'kjv').toLowerCase();
   if (localBible.has(trans)) {
     const local = localBible.lookup(reference, trans);
     if (local) return local;
+  }
+  if (localBible.isImported(trans) && !hasOnlineSource(trans)) {
+    const local = localBible.lookup(reference, 'kjv');
+    return local ? { ...local, fallbackTranslation: 'KJV' } : null;
   }
   try {
     return await fetchVerseOnline(reference, trans);
@@ -2015,6 +2077,9 @@ ipcMain.handle('fetch-bible-chapter', async (event, { book, chapter, translation
     if (own) return { success: true, verses: own };
   }
   const local = localBible.getChapter(book, chapter, 'kjv');   // offline fallback for everything else
+  if (localBible.isImported(translation) && !hasOnlineSource(translation)) {
+    return local ? { success: true, verses: local, fallback: 'KJV' } : { success: false, error: 'Not in this Bible' };
+  }
   try {
     if (translation === 'esv' || translation === 'nlt') {
       const fetchPassage = translation === 'esv' ? fetchEsvPassage : fetchNltPassage;
@@ -2045,6 +2110,9 @@ ipcMain.handle('fetch-bible-passage', async (event, { query, translation }) => {
     if (own) return { success: true, ...own };
   }
   const local = localBible.lookup(query, 'kjv');   // offline fallback for everything else
+  if (localBible.isImported(translation) && !hasOnlineSource(translation)) {
+    return local ? { success: true, ...local, fallback: 'KJV' } : { success: false, error: 'Not found' };
+  }
   try {
     if (translation === 'esv' || translation === 'nlt') {
       const fetchPassage = translation === 'esv' ? fetchEsvPassage : fetchNltPassage;

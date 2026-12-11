@@ -815,6 +815,17 @@
 .settings-field input:focus,
 .settings-field select:focus { border-color: rgba(167, 139, 250, 0.6); }
 .settings-field select option { background: #1a1a2e; }
+.bibles-intro { color: #9ca3af; font-size: 13px; line-height: 1.5; margin: 0 0 8px; max-width: 68ch; }
+.bibles-intro b { color: #e5e7eb; font-weight: 600; }
+#importedBiblesList { display: flex; flex-direction: column; gap: 6px; }
+.bibles-empty { color: #6b7280; font-size: 13px; }
+.bible-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid rgba(167,139,250,0.18); border-radius: 8px; background: rgba(45,45,74,0.35); }
+.bible-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bible-row-name { background: transparent; border: 1px solid transparent; border-radius: 6px; color: #fff; font-size: 14px; font-weight: 700; padding: 2px 6px; margin-left: -6px; width: 100%; max-width: 260px; outline: none; }
+.bible-row-name:hover, .bible-row-name:focus { border-color: rgba(167,139,250,0.4); background: rgba(45,45,74,0.6); }
+.bible-row-meta { color: #6b7280; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bible-row-remove { background: transparent; border: 1px solid rgba(239,68,68,0.35); color: #fca5a5; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.bible-row-remove[data-armed="1"] { background: rgba(239,68,68,0.2); color: #fff; }
 .settings-save-btn {
   padding: 10px 16px;
   background: rgba(167, 139, 250, 0.2);
@@ -1153,6 +1164,7 @@
               <option value="ylt">YLT</option>
               <option value="darby">Darby</option>
               <option value="bbe">BBE</option>
+              <option value="acv">ACV (A Conservative Version)</option>
               <option value="oeb-us">OEB (US)</option>
               <option value="oeb-cw">OEB (Commonwealth)</option>
             </optgroup>
@@ -2420,12 +2432,27 @@
             <option value="asv">English (ASV)</option>
             <option value="ylt">English (YLT)</option>
             <option value="darby">English (Darby)</option>
+            <option value="web">English (WEB)</option>
+            <option value="bbe">English (BBE)</option>
+            <option value="acv">English (ACV)</option>
           </select>
         </div>
       </div>
       <button class="settings-save-btn" onclick="saveAppearance()">
         <i data-lucide="save"></i> Save Appearance
       </button>
+    </div>
+
+    <!-- BIBLES -->
+    <div class="settings-card" style="margin-bottom: 20px;">
+      <div class="settings-card-header">
+        <i data-lucide="book-open" style="width: 20px; height: 20px; color: #a78bfa;"></i>
+        <h3>Bibles</h3>
+      </div>
+      <p class="bibles-intro">Built in and working with no internet: KJV, BSB, ASV, WEB, BBE, ACV, YLT, Darby, plus Yorùbá, Igbo, Hausa, French, Spanish and Portuguese.</p>
+      <p class="bibles-intro">Add another translation from a Bible XML file (for example <b>NIV.xml</b>). Zefania, Beblia and OSIS-style files all work, and you can pick several at once. Added Bibles are kept on this computer only and work offline, in the Bible tab, Live Mode and the second language. Only add translations your church is licensed to use.</p>
+      <button id="importBiblesBtn" class="settings-save-btn" onclick="importBibles()" style="margin: 6px 0 12px;">+ Add Bibles from files…</button>
+      <div id="importedBiblesList"></div>
     </div>
 
     <!-- SERVICE DEFAULTS -->
@@ -2930,7 +2957,7 @@
       allVerses = data.verses.map(v => ({
         ref: `${v.book_name} ${v.chapter}:${v.verse}`,
         text: v.text,
-        trans: (data.fallback || trans).toUpperCase(),
+        trans: (data.fallback || TRANSLATION_LABELS[trans] || trans).toUpperCase(),
         num: v.verse
       }));
       // A fallback (no internet) must not be cached under the requested translation
@@ -2940,7 +2967,10 @@
       if (data.fallback) {
         const note = document.createElement('div');
         note.style.cssText = 'text-align:center;padding:8px;font-size:12px;color:#fbbf24;';
-        note.textContent = `No internet: showing the ${data.fallback} instead of ${trans.toUpperCase()}.`;
+        const transName = TRANSLATION_LABELS[trans] || trans.toUpperCase();
+        note.textContent = isImportedBible(trans)
+          ? `${transName} doesn't have ${currentBook.name} ${currentChapter}: showing the ${data.fallback} instead.`
+          : `No internet: showing the ${data.fallback} instead of ${transName}.`;
         document.getElementById('versesContainer').prepend(note);
       }
       console.log(`✅ Loaded ${currentBook.name} ${currentChapter} (${allVerses.length} verses)`);
@@ -6784,12 +6814,13 @@ async function selectItemType(type) {
             style="flex: 1; padding: 10px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 8px; color: #fff; font-size: 14px; outline: none;"
             onkeypress="if(event.key==='Enter') searchBibleForSchedule()">
           <select id="bibleSchTrans" style="padding: 10px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 8px; color: #fff; font-size: 13px; outline: none;">
-            <option value="kjv">KJV</option><option value="asv">ASV</option><option value="web">WEB</option><option value="ylt">YLT</option><option value="darby">Darby</option><option value="bbe">BBE</option><option value="esv">ESV</option><option value="nlt">NLT</option><option value="yor">Yorùbá</option><option value="ibo">Igbo</option><option value="hau">Hausa</option><option value="lsg">Français (LSG)</option><option value="rv1909">Español (RV1909)</option><option value="bpm">Português (BPM)</option>
+            <option value="kjv">KJV</option><option value="asv">ASV</option><option value="web">WEB</option><option value="ylt">YLT</option><option value="darby">Darby</option><option value="bbe">BBE</option><option value="acv">ACV</option><option value="esv">ESV</option><option value="nlt">NLT</option><option value="yor">Yorùbá</option><option value="ibo">Igbo</option><option value="hau">Hausa</option><option value="lsg">Français (LSG)</option><option value="rv1909">Español (RV1909)</option><option value="bpm">Português (BPM)</option>
           </select>
           <button onclick="searchBibleForSchedule()" style="padding: 10px 14px; background: rgba(6,182,212,0.2); border: 1px solid rgba(6,182,212,0.4); border-radius: 8px; color: #06b6d4; cursor: pointer; font-weight: 600; white-space: nowrap;">Search</button>
         </div>
         <div id="bibleSchResults"></div>
       </div>`;
+    fillTranslationSelects();
 
   } else if (type === 'song') {
     const res = await ipcRenderer.invoke('get-songs');
@@ -6886,13 +6917,14 @@ async function selectItemType(type) {
               style="flex: 1; padding: 9px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 8px; color: #fff; font-size: 13px; outline: none;"
               onkeypress="if(event.key==='Enter') searchLinkedVerse()">
             <select id="prayerVerseTrans" style="padding: 9px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 8px; color: #fff; font-size: 12px; outline: none;">
-              <option value="kjv">KJV</option><option value="asv">ASV</option><option value="web">WEB</option><option value="ylt">YLT</option><option value="darby">Darby</option><option value="bbe">BBE</option><option value="esv">ESV</option><option value="nlt">NLT</option><option value="yor">Yorùbá</option><option value="ibo">Igbo</option><option value="hau">Hausa</option><option value="lsg">Français (LSG)</option><option value="rv1909">Español (RV1909)</option><option value="bpm">Português (BPM)</option>
+              <option value="kjv">KJV</option><option value="asv">ASV</option><option value="web">WEB</option><option value="ylt">YLT</option><option value="darby">Darby</option><option value="bbe">BBE</option><option value="acv">ACV</option><option value="esv">ESV</option><option value="nlt">NLT</option><option value="yor">Yorùbá</option><option value="ibo">Igbo</option><option value="hau">Hausa</option><option value="lsg">Français (LSG)</option><option value="rv1909">Español (RV1909)</option><option value="bpm">Português (BPM)</option>
             </select>
             <button onclick="searchLinkedVerse()" style="padding: 9px 13px; background: rgba(6,182,212,0.2); border: 1px solid rgba(6,182,212,0.4); border-radius: 8px; color: #06b6d4; cursor: pointer; font-weight: 600;">Search</button>
           </div>
           <div id="prayerLinkedVerseResult" style="margin-top: 8px;"></div>
         </div>
       </div>`;
+    fillTranslationSelects();
 
   } else if (type === 'announcement') {
     announcementSlides = [''];
@@ -8222,9 +8254,132 @@ function sendVerseWithSecond(payload, primary) {
 
 const TRANSLATION_LABELS = {
   kjv: 'KJV', bsb: 'BSB', asv: 'ASV', web: 'WEB', webbe: 'WEBBE', ylt: 'YLT', darby: 'Darby',
-  bbe: 'BBE', 'oeb-us': 'OEB (US)', 'oeb-cw': 'OEB (CW)', esv: 'ESV', nlt: 'NLT',
+  bbe: 'BBE', acv: 'ACV', 'oeb-us': 'OEB (US)', 'oeb-cw': 'OEB (CW)', esv: 'ESV', nlt: 'NLT',
   yor: 'Yorùbá', ibo: 'Igbo', hau: 'Hausa', lsg: 'LSG', rv1909: 'RV1909', bpm: 'BPM'
 };
+
+// ---- Bibles the church added from its own files (Settings > Bibles). Saved on this computer
+// only; each one shows up in every translation dropdown under "Your Bibles". ----
+let importedBibles = [];
+const TRANSLATION_SELECT_IDS = ['translation', 'secondLangCode', 'bibleSchTrans', 'prayerVerseTrans'];
+
+function isImportedBible(code) { return importedBibles.some((b) => b.code === code); }
+
+function fillTranslationSelects() {
+  for (const id of TRANSLATION_SELECT_IDS) {
+    const sel = document.getElementById(id);
+    if (!sel) continue;
+    const keep = sel.value;
+    sel.querySelectorAll('[data-imported]').forEach((el) => el.remove());
+    // An imported ESV/NLT replaces the online-only entry, so the version isn't listed twice
+    for (const opt of sel.options) opt.hidden = isImportedBible(opt.value);
+    if (importedBibles.length) {
+      const group = document.createElement('optgroup');
+      group.label = 'Your Bibles (works offline)';
+      group.dataset.imported = '1';
+      for (const b of importedBibles) {
+        const opt = document.createElement('option');
+        opt.value = b.code;
+        opt.textContent = b.label;
+        opt.dataset.imported = '1';
+        group.appendChild(opt);
+      }
+      // Bible tab: right after the built-in public-domain group, so they sit near the top
+      const after = sel.querySelector('optgroup');
+      if (after && id === 'translation') after.after(group); else sel.appendChild(group);
+    }
+    if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+    else if (id === 'translation') { sel.value = 'kjv'; if (typeof reloadChapter === 'function') reloadChapter(); }
+  }
+  if (document.getElementById('secondLangCode')) loadSecondLangUi();
+}
+
+async function refreshImportedBibles() {
+  try { importedBibles = (await ipcRenderer.invoke('bibles-list-imported')) || []; } catch (_) { importedBibles = []; }
+  for (const b of importedBibles) TRANSLATION_LABELS[b.code] = b.label;
+  fillTranslationSelects();
+  renderImportedBibles();
+}
+
+function renderImportedBibles() {
+  const list = document.getElementById('importedBiblesList');
+  if (!list) return;
+  list.innerHTML = '';
+  if (!importedBibles.length) {
+    const empty = document.createElement('div');
+    empty.className = 'bibles-empty';
+    empty.textContent = 'No Bibles added yet.';
+    list.appendChild(empty);
+    return;
+  }
+  for (const b of importedBibles) {
+    const row = document.createElement('div');
+    row.className = 'bible-row';
+
+    const name = document.createElement('input');
+    name.className = 'bible-row-name';
+    name.value = b.label;
+    name.maxLength = 40;
+    name.title = 'Rename — this is the name shown on screen under the verse';
+    name.addEventListener('change', async () => {
+      const label = name.value.trim();
+      if (!label) { name.value = b.label; return; }
+      await ipcRenderer.invoke('bibles-rename', b.code, label);
+      await refreshImportedBibles();
+    });
+
+    const meta = document.createElement('div');
+    meta.className = 'bible-row-meta';
+    const books = b.books < 66 ? ` · ${b.books} of 66 books` : '';
+    meta.textContent = `${Number(b.verseCount).toLocaleString()} verses${books} · ${b.file}`;
+
+    // Two taps to remove: the first arms the button, the second (within 4s) removes.
+    const remove = document.createElement('button');
+    remove.className = 'bible-row-remove';
+    remove.textContent = 'Remove';
+    remove.addEventListener('click', async () => {
+      if (remove.dataset.armed !== '1') {
+        remove.dataset.armed = '1';
+        remove.textContent = 'Tap again to remove';
+        setTimeout(() => { remove.dataset.armed = ''; remove.textContent = 'Remove'; }, 4000);
+        return;
+      }
+      await ipcRenderer.invoke('bibles-remove', b.code);
+      await refreshImportedBibles();
+      showSettingsToast(`Removed ${b.label}`);
+    });
+
+    const text = document.createElement('div');
+    text.className = 'bible-row-text';
+    text.append(name, meta);
+    row.append(text, remove);
+    list.appendChild(row);
+  }
+}
+
+async function importBibles() {
+  const btn = document.getElementById('importBiblesBtn');
+  const idle = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Reading Bibles…'; }
+  try {
+    const r = await ipcRenderer.invoke('bibles-import');
+    if (r.canceled) return;
+    // a re-imported Bible must not keep showing the old text from the chapter cache
+    for (const k of Object.keys(_chapterCache)) if (r.added.some((b) => k.endsWith(`-${b.code}`))) delete _chapterCache[k];
+    await refreshImportedBibles();
+    const notes = [];
+    if (r.added.length) notes.push(`Added ${r.added.map((b) => b.label).join(', ')}`);
+    if (r.skipped && r.skipped.length) notes.push(`${r.skipped.join(', ')} already built in`);
+    if (notes.length) showSettingsToast(notes.join(' · '));
+    if (r.errors.length) setTimeout(() => showSettingsToast(`Couldn't read ${r.errors.join(' · ')}`, true), notes.length ? 3200 : 0);
+  } catch (e) {
+    showSettingsToast(`Couldn't add Bibles: ${e.message}`, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = idle; }
+  }
+}
+
+refreshImportedBibles();
 
 // A TRANSLATION: result from detect-bible-reference -- either switches the dropdown and
 // redisplays whatever's currently on the projector in the new translation, or (if the

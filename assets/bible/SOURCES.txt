@@ -5,7 +5,17 @@ bsb    Berean Standard Bible                        dedicated to the public doma
 darby  Darby Bible Translation (1890)               public domain
 ylt    Young's Literal Translation (1898)           public domain
 
-Text taken from github.com/scrollmapper/bible_databases (formats/json), converted to
+web    World English Bible                          public domain (ebible.org)
+bbe    Bible in Basic English (1965)                public domain in the US
+acv    A Conservative Version (2005)                public domain (dedicated by its translator)
+
+web, bbe and acv were converted from Zefania XML with scripts/bundle-bible-xml.js (WEB's
+Revelation 22:21 is blank in that file and is filled in by the script).
+
+Copyrighted translations (NIV, NKJV, NLT, ESV, AMP, MSG, ...) are NOT bundled. A church adds its
+own licensed copies in Settings > Bibles; they are stored only on that computer.
+
+Text for asv, bsb, darby, ylt taken from github.com/scrollmapper/bible_databases (formats/json), converted to
 [[bookName, [[verse text, ...] per chapter]], ...] and gzipped. Book names normalised to the KJV
 names; spacing glitches in the source (e.g. "ForGod" in Darby) repaired. Every file has the same
 31,102 verses / chapter structure as the KJV.
