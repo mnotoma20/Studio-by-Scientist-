@@ -212,8 +212,10 @@
       .bible-ctl-sep { display: none; }
     }
     /* ── Schedule tab, laid out like the 2027 mockup: services | order of service | PROGRAM ── */
-    .sched-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr) 380px; height: 100%; width: 100%; overflow: hidden; }
-    @media (max-width: 1350px) { .sched-grid { grid-template-columns: 220px minmax(0, 1fr) 330px; } }
+    .sched-grid { display: grid; grid-template-columns: 230px 400px minmax(0, 1fr); height: 100%; width: 100%; overflow: hidden; }
+    @media (max-width: 1350px) { .sched-grid { grid-template-columns: 200px 340px minmax(0, 1fr); } }
+    .sched-lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+    @media (max-width: 1350px) { .sched-lower { grid-template-columns: minmax(0, 1fr); } }
     .sched-left { background: #1a1a2e; border-right: 1px solid #2d2d4a; }
     .sched-left-head { background: #2d2d4a; }
     .sched-mid { background: #16213e; border-right: 1px solid #2d2d4a; }
@@ -256,7 +258,15 @@
     .sched-controls .bible-show:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
     .sched-controls .bible-ctl { padding: 0 11px; }
     .sched-controls > button:not(.icon) { flex: 1 1 0; }
-    .sched-break { flex-basis: 100%; height: 0; }
+    .sched-break { display: none; flex-basis: 100%; height: 0; }
+    @media (max-width: 1350px) { .sched-break { display: block; } }
+    .sched-preview, .sched-next-preview, #modalSlidePreview { container-type: inline-size; }
+    .sp-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .sp-slide .sg-glow { z-index: 0; }
+    .sp-inner { position: relative; z-index: 1; padding: 6% 8%; box-sizing: border-box; max-height: 100%; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2.2cqw; }
+    .sp-label { font-size: 2.3cqw; font-weight: 800; letter-spacing: 0.35cqw; text-transform: uppercase; color: #ede4ff; }
+    .sp-text { color: #fff; font-weight: 700; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; text-shadow: 0 2px 14px rgba(0,0,0,0.6); display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+    .sp-text.serif { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; }
     .sched-ready { padding: 14px; border-radius: 14px; background: rgba(5,3,20,0.45); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 8px; }
     .sched-ready-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #e9e5ff; }
     .sched-ready-mark { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
@@ -281,6 +291,30 @@
     html.aurora #deckEditorOverlay [style*="background:#16213e"] { background: rgba(255,255,255,0.04) !important; backdrop-filter: blur(24px); border-color: rgba(255,255,255,0.08) !important; }
     html.aurora #deckEditorOverlay [style*="background:#0a0a14"] { background: transparent !important; }
     html.aurora #deckCanvas { box-shadow: 0 30px 80px rgba(0,0,0,0.55), 0 0 0 2px rgba(167,139,250,0.45), 0 0 60px rgba(139,92,246,0.25) !important; border-radius: 14px !important; }
+    .prayer-bg-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: 190px; overflow-y: auto; padding: 2px; }
+    .prayer-bg-tile { position: relative; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; padding: 0; cursor: pointer; border: 1px solid rgba(255,255,255,0.14); background: #0b0820 center / cover no-repeat; transition: transform .2s, box-shadow .2s; }
+    .prayer-bg-tile:hover { transform: translateY(-2px); }
+    .prayer-bg-tile.on { border: 2px solid #c4b5fd; box-shadow: 0 0 16px rgba(167,139,250,0.6); }
+    .prayer-bg-tile span { position: absolute; left: 5px; right: 5px; bottom: 3px; z-index: 1; font-size: 10px; font-weight: 700; color: #fff; text-align: left; text-shadow: 0 1px 4px rgba(0,0,0,0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prayer-bg-tile .sg-glow { z-index: 0; }
+    /* ── Add Item window in the 2027 look ── */
+    .add-item-panel { border-radius: 22px; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.1);
+      background: radial-gradient(70% 60% at 0% 0%, rgba(139,92,246,0.22), transparent 70%), radial-gradient(60% 60% at 100% 100%, rgba(236,72,153,0.14), transparent 70%), #0d0a24;
+      box-shadow: 0 30px 90px rgba(0,0,0,0.75), 0 0 0 1px rgba(167,139,250,0.15); }
+    .add-item-title { color: #fff; font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.2px; }
+    .add-item-sub { color: #a6a0cc; font-size: 12.5px; margin-top: 3px; }
+    #addItemModal { backdrop-filter: blur(6px); }
+    .add-item-panel > div:first-child { border-bottom-color: rgba(255,255,255,0.08) !important; }
+    .type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+    .type-btn { position: relative; padding: 14px 10px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.035); color: #e9e5ff; font: inherit; font-size: 20px; font-weight: 600; text-align: center; cursor: pointer; overflow: hidden; transition: transform .2s, border-color .2s, box-shadow .2s, background .2s; }
+    .type-btn::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--c); box-shadow: 0 0 12px var(--c); opacity: .75; }
+    .type-btn span { color: #e9e5ff; font-weight: 700; }
+    .type-btn:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.18); }
+    .type-btn.on { border-color: var(--c); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 28%, transparent), rgba(255,255,255,0.03)); box-shadow: 0 0 26px color-mix(in srgb, var(--c) 45%, transparent); }
+    .add-item-foot { border-top: 1px solid rgba(255,255,255,0.08); background: rgba(10,8,30,0.6); }
+    #addItemConfirmBtn { border-radius: 12px !important; font-size: 15px !important; box-shadow: 0 10px 34px rgba(236,72,153,0.35); }
+    .add-item-panel input[type=text], .add-item-panel select, .add-item-panel .rt-editor, .add-item-panel textarea { background: rgba(255,255,255,0.05) !important; border: 1px solid rgba(255,255,255,0.12) !important; border-radius: 10px !important; }
+    .add-item-panel input[type=text]:focus, .add-item-panel .rt-editor:focus, .add-item-panel textarea:focus { border-color: rgba(167,139,250,0.6) !important; }
     /* Songs tab header: title on its own line, buttons wrap underneath */
     #songsContent .songs-header { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
     #songsContent .songs-header-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -1824,11 +1858,15 @@
         <button class="bible-ctl" onclick="blackScreen()" title="Turn the screen black">Black</button>
         <button class="bible-ctl" onclick="showLogoNow()" title="Show your logo (Ctrl+L)">Logo</button>
       </div>
-      <div class="sched-label">UP NEXT</div>
-      <div id="scheduleNextPreview" class="sched-next-preview">
-        <div style="color: #8b84b8; font-size: 12px; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;">—</div>
+      <div class="sched-lower">
+        <div style="display:flex; flex-direction:column; gap:8px; min-width:0;">
+          <div class="sched-label">UP NEXT</div>
+          <div id="scheduleNextPreview" class="sched-next-preview">
+            <div style="color: #8b84b8; font-size: 12px; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;">—</div>
+          </div>
+        </div>
+        <div id="schedReady" class="sched-ready" hidden></div>
       </div>
-      <div id="schedReady" class="sched-ready" hidden></div>
       <!-- Font size + weight controls — shown for text-based items -->
       <div id="scheduleFontSizeControl" style="display: none; background: rgba(45,45,74,0.4); border-radius: 8px; padding: 12px; flex-direction: column; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 10px;">
@@ -2005,10 +2043,10 @@
 
 <!-- ADD ITEM MODAL -->
 <div id="addItemModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.75); z-index: 1000; align-items: center; justify-content: center;">
-  <div style="background: #1a1a2e; border: 2px solid rgba(167,139,250,0.5); border-radius: 16px; width: min(980px, 96vw); max-height: 90vh; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.8); display: flex; flex-direction: column;">
+  <div class="add-item-panel" style="width: min(1040px, 96vw); max-height: 90vh; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.8); display: flex; flex-direction: column;">
     <!-- Header -->
     <div style="display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid rgba(167,139,250,0.15); flex-shrink: 0;">
-      <h3 style="color: #a78bfa; font-size: 20px; margin: 0;">Add Schedule Item</h3>
+      <div><h3 class="add-item-title">Add to the service</h3><div class="add-item-sub">Pick what it is, fill it in, and watch the preview on the right</div></div>
       <button onclick="closeAddItemModal()" style="background: rgba(107,114,128,0.3); border: none; color: #9ca3af; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 16px;">✕</button>
     </div>
     <!-- 2-column body -->
@@ -2017,21 +2055,21 @@
       <div style="display: flex; flex-direction: column; border-right: 1px solid rgba(167,139,250,0.1); min-height: 0;">
         <!-- scrollable form area -->
         <div style="padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; min-height: 0;">
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
-            <button onclick="selectItemType('bible')" class="type-btn" data-type="bible" style="padding: 14px 10px; background: rgba(45,45,74,0.6); border: 2px solid rgba(167,139,250,0.2); border-radius: 10px; color: #e5e7eb; cursor: pointer; font-size: 13px; font-weight: 600; text-align: center; transition: all 0.2s;">📖<br><span style="font-size: 12px;">Bible Verse</span></button>
-            <button onclick="selectItemType('song')" class="type-btn" data-type="song" style="padding: 14px 10px; background: rgba(45,45,74,0.6); border: 2px solid rgba(167,139,250,0.2); border-radius: 10px; color: #e5e7eb; cursor: pointer; font-size: 13px; font-weight: 600; text-align: center; transition: all 0.2s;">🎵<br><span style="font-size: 12px;">Song</span></button>
-            <button onclick="selectItemType('prayer')" class="type-btn" data-type="prayer" style="padding: 14px 10px; background: rgba(45,45,74,0.6); border: 2px solid rgba(167,139,250,0.2); border-radius: 10px; color: #e5e7eb; cursor: pointer; font-size: 13px; font-weight: 600; text-align: center; transition: all 0.2s;">🙏<br><span style="font-size: 12px;">Prayer</span></button>
-            <button onclick="selectItemType('announcement')" class="type-btn" data-type="announcement" style="padding: 14px 10px; background: rgba(45,45,74,0.6); border: 2px solid rgba(167,139,250,0.2); border-radius: 10px; color: #e5e7eb; cursor: pointer; font-size: 13px; font-weight: 600; text-align: center; transition: all 0.2s;">📢<br><span style="font-size: 12px;">Announcement</span></button>
-            <button onclick="selectItemType('logo')" class="type-btn" data-type="logo" style="padding: 14px 10px; background: rgba(45,45,74,0.6); border: 2px solid rgba(167,139,250,0.2); border-radius: 10px; color: #e5e7eb; cursor: pointer; font-size: 13px; font-weight: 600; text-align: center; transition: all 0.2s;">🖼️<br><span style="font-size: 12px;">Background</span></button>
-            <button onclick="selectItemType('custom')" class="type-btn" data-type="custom" style="padding: 14px 10px; background: rgba(45,45,74,0.6); border: 2px solid rgba(167,139,250,0.2); border-radius: 10px; color: #e5e7eb; cursor: pointer; font-size: 13px; font-weight: 600; text-align: center; transition: all 0.2s;">✏️<br><span style="font-size: 12px;">Custom</span></button>
-            <button onclick="selectItemType('slide-deck')" class="type-btn" data-type="slide-deck" style="padding: 14px 10px; background: rgba(45,45,74,0.6); border: 2px solid rgba(167,139,250,0.2); border-radius: 10px; color: #e5e7eb; cursor: pointer; font-size: 13px; font-weight: 600; text-align: center; transition: all 0.2s;">🎬<br><span style="font-size: 12px;">Slide Deck</span></button>
+          <div class="type-grid">
+            <button onclick="selectItemType('bible')" class="type-btn" data-type="bible" style="--c: #06b6d4;">📖<br><span style="font-size: 12px;">Bible Verse</span></button>
+            <button onclick="selectItemType('song')" class="type-btn" data-type="song" style="--c: #a78bfa;">🎵<br><span style="font-size: 12px;">Song</span></button>
+            <button onclick="selectItemType('prayer')" class="type-btn" data-type="prayer" style="--c: #f59e0b;">🙏<br><span style="font-size: 12px;">Prayer</span></button>
+            <button onclick="selectItemType('announcement')" class="type-btn" data-type="announcement" style="--c: #ec4899;">📢<br><span style="font-size: 12px;">Announcement</span></button>
+            <button onclick="selectItemType('logo')" class="type-btn" data-type="logo" style="--c: #10b981;">🖼️<br><span style="font-size: 12px;">Background</span></button>
+            <button onclick="selectItemType('custom')" class="type-btn" data-type="custom" style="--c: #9ca3af;">✏️<br><span style="font-size: 12px;">Custom</span></button>
+            <button onclick="selectItemType('slide-deck')" class="type-btn" data-type="slide-deck" style="--c: #f472b6;">🎬<br><span style="font-size: 12px;">Slide Deck</span></button>
           </div>
           <div id="itemTypeContent" style="min-height: 120px;">
             <div style="text-align: center; padding: 30px; color: #6b7280; font-size: 14px;">Select an item type above</div>
           </div>
         </div>
         <!-- sticky footer button — always visible, never scrolls away -->
-        <div style="padding: 12px 24px; border-top: 1px solid rgba(167,139,250,0.1); flex-shrink: 0; background: #1a1a2e;">
+        <div class="add-item-foot" style="padding: 12px 24px; flex-shrink: 0;">
           <button id="addItemConfirmBtn" onclick="confirmAddItem()" disabled style="width: 100%; padding: 14px; background: linear-gradient(135deg, #a78bfa, #ec4899); border: none; border-radius: 8px; color: #fff; font-weight: 700; cursor: not-allowed; font-size: 15px; opacity: 0.4; transition: all 0.2s;">
             Add to Schedule
           </button>
@@ -2039,8 +2077,8 @@
       </div>
       <!-- RIGHT: live preview -->
       <div style="padding: 16px; display: flex; flex-direction: column; gap: 10px; background: rgba(0,0,0,0.25); overflow-y: auto;">
-        <div style="font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">🖥️ Slide Preview</div>
-        <div id="modalSlidePreview" style="aspect-ratio: 16/9; background: #111; border-radius: 8px; position: relative; overflow: hidden; border: 2px solid rgba(167,139,250,0.25); width: 100%;">
+        <div class="bible-program-head"><span class="bible-program-label">PREVIEW</span><span class="bible-program-meta">How it will look on screen</span></div>
+        <div id="modalSlidePreview" style="aspect-ratio: 16/9; background: #0b0820; border-radius: 14px; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.12); width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 40px rgba(139,92,246,0.2);">
           <div style="color: #4b5563; font-size: 11px; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px;">Select a type and fill in the form</div>
         </div>
         <div style="font-size: 10px; color: #4b5563; text-align: center; font-style: italic;">Updates live as you type</div>
@@ -6180,43 +6218,19 @@ function buildSlidePreviewHtml(item, isSmall) {
   const s = isSmall ? 0.65 : 1; // scale factor for "up next" panel
 
   if (type === 'bible') {
-    const ref  = item.content?.reference || item.title;
-    const text = (item.content?.text || '').trim();
-    const wc   = text.split(/\s+/).length;
-    let fs = wc <= 6 ? 26 : wc <= 12 ? 22 : wc <= 22 ? 18 : wc <= 36 ? 15 : 12;
-    fs = Math.round(fs * s);
-    const rfs = Math.round(fs * 0.58);
-    return `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8%;box-sizing:border-box;text-align:center;background:#1a1a2e;">
-      <div style="color:#FFD700;font-size:${rfs}px;font-weight:900;letter-spacing:1px;margin-bottom:${Math.round(4*s)}px;text-transform:uppercase;font-family:'Arial Black',Arial,sans-serif;text-shadow:0 0 12px rgba(255,215,0,0.5);">${ref}</div>
-      <div style="color:#fff;font-size:${fs}px;line-height:1.4;font-weight:900;font-family:'Arial Black',Arial,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,0.8);">${text.substring(0, 200)}${text.length > 200 ? '…' : ''}</div>
-    </div>`;
+    const ref = item.content?.reference || item.title;
+    return spTextSlide(item, (item.content?.text || '').trim(), { below: `${ref}${item.content?.translation ? ' · ' + String(item.content.translation).toUpperCase() : ''}`, serif: true });
   }
-
   if (type === 'song') {
-    const lines = (item.content?.lyrics || '').split('\n').filter(l => l.trim()).slice(0, isSmall ? 2 : 4);
-    const fs = Math.round(12 * s);
-    return `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8%;box-sizing:border-box;text-align:center;background:#0f0f1e;">
-      <div style="color:#a78bfa;font-size:${Math.round(10*s)}px;font-weight:700;margin-bottom:${Math.round(6*s)}px;text-transform:uppercase;letter-spacing:1px;">${item.title}</div>
-      <div style="color:#fff;font-size:${fs}px;line-height:1.55;font-weight:700;font-family:'Arial Black',Arial,sans-serif;">${lines.join('<br>')}</div>
-    </div>`;
+    const lines = (item.content?.lyrics || '').split('\n').filter(l => l.trim() && !/^\[[A-Z]+\]$/.test(l.trim())).slice(0, 4);
+    return spTextSlide(item, lines.join('\n'), { above: item.title });
   }
-
   if (type === 'prayer') {
-    const text = (item.content?.text || item.title).trim();
-    const fs   = Math.round(11 * s);
-    return `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8%;box-sizing:border-box;text-align:center;background:#1a0a2e;">
-      <div style="color:#f59e0b;font-size:${Math.round(10*s)}px;font-weight:700;margin-bottom:${Math.round(5*s)}px;text-transform:uppercase;">${item.title}</div>
-      <div style="color:rgba(255,255,255,0.9);font-size:${fs}px;line-height:1.45;font-weight:700;font-family:'Arial Black',Arial,sans-serif;">${text.substring(0, 150)}${text.length > 150 ? '…' : ''}</div>
-    </div>`;
+    const lv = item.content?.mode !== 'sequential' ? item.content?.linkedVerse : null;
+    return spTextSlide(item, stripHtmlToText(item.content?.text || '') || item.title, { above: item.title, below: lv ? lv.reference : '' });
   }
-
   if (type === 'announcement') {
-    const text = (item.content?.text || item.title).trim();
-    const fs   = Math.round(13 * s);
-    return `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8%;box-sizing:border-box;text-align:center;background:#0f1a0f;">
-      <div style="color:#ec4899;font-size:${Math.round(10*s)}px;font-weight:700;margin-bottom:${Math.round(5*s)}px;text-transform:uppercase;">📢 Announcement</div>
-      <div style="color:#fff;font-size:${fs}px;line-height:1.4;font-weight:700;font-family:'Arial Black',Arial,sans-serif;">${text.substring(0, 120)}${text.length > 120 ? '…' : ''}</div>
-    </div>`;
+    return spTextSlide(item, stripHtmlToText(item.content?.text || '') || item.title, { above: 'Announcement' });
   }
 
   if (type === 'pptx-slide') {
@@ -6260,6 +6274,25 @@ function buildSlidePreviewHtml(item, isSmall) {
   </div>`;
 }
 
+// A text slide preview in the 2027 look: the item's own background (prayers) or the glow, sized to the box
+function spTextSlide(item, text, opts) {
+  const bg = item.content?.background || null;
+  const glow = bg && window.StudioGlow && StudioGlow.isRef(bg) ? StudioGlow.keyOf(bg) : null;
+  const bgStyle = !bg
+    ? 'background: radial-gradient(100% 90% at 80% 10%, rgba(139,92,246,0.55), transparent 60%), radial-gradient(90% 80% at 10% 100%, rgba(236,72,153,0.28), transparent 60%), linear-gradient(160deg, #23124d, #0b0820);'
+    : glow ? 'background: #0b0820;' : `background: linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url('${String(bg).replace(/'/g, '%27')}') center / cover no-repeat;`;
+  const words = (text || '').split(/\s+/).filter(Boolean).length;
+  const fs = words <= 10 ? 5.4 : words <= 22 ? 4.4 : words <= 40 ? 3.5 : words <= 70 ? 2.8 : 2.2;
+  return `<div class="sp-slide" ${glow ? `data-glow="${glow}"` : ''} style="${bgStyle}"><div class="sp-inner">
+    ${opts.above ? `<div class="sp-label">${escHtml(opts.above)}</div>` : ''}
+    <div class="sp-text${opts.serif ? ' serif' : ''}" style="font-size:${fs}cqw">${escHtml(text || '')}</div>
+    ${opts.below ? `<div class="sp-label">${escHtml(opts.below)}</div>` : ''}
+  </div></div>`;
+}
+function mountPreviewGlows(el) {
+  if (el && window.StudioGlow) el.querySelectorAll('.sp-slide[data-glow]').forEach(t => StudioGlow.mount(t, t.dataset.glow));
+}
+
 function updateSchedulePreviews() {
   const current = scheduleItems[currentScheduleItemIndex];
   const next    = scheduleItems[currentScheduleItemIndex + 1];
@@ -6267,10 +6300,12 @@ function updateSchedulePreviews() {
   const nextEl    = document.getElementById('scheduleNextPreview');
 
   currentEl.innerHTML = buildSlidePreviewHtml(current, false);
+  mountPreviewGlows(currentEl);
 
   nextEl.innerHTML = next
     ? buildSlidePreviewHtml(next, true)
-    : '<div style="color:#4b5563;font-size:12px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">— End of schedule —</div>';
+    : '<div style="color:#8b84b8;font-size:12px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">— End of schedule —</div>';
+  mountPreviewGlows(nextEl);
 
   const readyBox = document.getElementById('schedReady');
   if (readyBox) {
@@ -6310,6 +6345,7 @@ function displayScheduleItem() {
   // Each item remembers its own Position & size (null = default centered), sent before the content
   // so the projector fits the text to the right box.
   ipcRenderer.send('set-box-layout', (item.content && item.content.layout) || null);
+  ipcRenderer.send('set-item-background', (item.content && item.content.background) || null);
 
   if (item.type === 'prayer') {
     const mode = item.content?.mode || 'combined';
@@ -6538,6 +6574,7 @@ async function deleteSchedule() {
 
 function openAddItemModal() {
   addItemState = { type: null, data: null };
+  prayerBgLibrary = null;   // pick up pictures added since last time
   announcementSlides = [''];
   _annPreviewIndex = 0;
   document.getElementById('addItemModal').style.display = 'flex';
@@ -7624,11 +7661,7 @@ function deckLivePrevPage() {
 async function selectItemType(type) {
   addItemState = { type, data: null };
   disableAddBtn();
-  document.querySelectorAll('.type-btn').forEach(b => {
-    const sel = b.dataset.type === type;
-    b.style.background = sel ? 'linear-gradient(135deg, rgba(167,139,250,0.3), rgba(236,72,153,0.3))' : 'rgba(45,45,74,0.6)';
-    b.style.borderColor = sel ? 'rgba(167,139,250,0.7)' : 'rgba(167,139,250,0.2)';
-  });
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('on', b.dataset.type === type));
 
   const content = document.getElementById('itemTypeContent');
 
@@ -7680,6 +7713,7 @@ async function selectItemType(type) {
   } else if (type === 'prayer') {
     currentPrayerMode = 'combined';
     linkedVerseForPrayer = null;
+    prayerBackground = null;
     content.innerHTML = `
       <div style="display: flex; flex-direction: column; gap: 12px;">
         <input type="text" id="prayerSchTitle" placeholder="Opening Prayer"
@@ -7724,6 +7758,10 @@ async function selectItemType(type) {
           </div>
         </div>
         <div>
+          <div style="font-size: 11px; color: #6b7280; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;">Background</div>
+          <div id="prayerBgPicker" class="prayer-bg-picker"></div>
+        </div>
+        <div>
           <div style="font-size: 11px; color: #6b7280; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;">Display Mode</div>
           <div style="display: flex; gap: 8px;">
             <button onclick="setPrayerMode('combined')" id="prayerModeComboBtn"
@@ -7750,6 +7788,7 @@ async function selectItemType(type) {
           <div id="prayerLinkedVerseResult" style="margin-top: 8px;"></div>
         </div>
       </div>`;
+    renderPrayerBgPicker();
     fillTranslationSelects();
 
   } else if (type === 'announcement') {
@@ -7819,6 +7858,7 @@ function updateModalPreview(previewText) {
   if (!el) return;
   if (addItemState.data) {
     el.innerHTML = buildSlidePreviewHtml({ type: addItemState.type, title: addItemState.data.title, content: addItemState.data.content }, false);
+    mountPreviewGlows(el);
     if (counter) counter.style.display = 'none';
   } else {
     el.innerHTML = '<div style="color:#4b5563;font-size:11px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;">Fill in the form to see a preview</div>';
@@ -7920,6 +7960,29 @@ function setPrayerMode(mode) {
   updatePrayerSchState();
 }
 
+// ---- A prayer's own background: the theme's (default), a moving glow, or a library picture ----
+let prayerBackground = null;
+let prayerBgLibrary = null;
+async function renderPrayerBgPicker() {
+  const box = document.getElementById('prayerBgPicker');
+  if (!box) return;
+  if (prayerBgLibrary === null) {
+    try { const r = await ipcRenderer.invoke('get-backgrounds'); prayerBgLibrary = r.success ? r.backgrounds : []; } catch (_) { prayerBgLibrary = []; }
+  }
+  const glows = DEFAULT_THEME_BACKGROUNDS.filter(b => b.glow);
+  const tile = (ref, label, style, extra) => `<button type="button" class="prayer-bg-tile${(prayerBackground || null) === ref ? ' on' : ''}" data-ref="${ref ? escHtml(ref) : ''}" ${extra || ''} title="${escHtml(label)}" style="${style}"><span>${escHtml(label)}</span></button>`;
+  box.innerHTML =
+    tile(null, 'Theme', 'background: repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0 6px, transparent 6px 12px), #15122b;') +
+    glows.map(g => tile('glow:' + g.glow, g.name.replace(' Glow', ''), '', `data-glow="${g.glow}"`)).join('') +
+    (prayerBgLibrary || []).slice(0, 24).map(b => tile(b.image_url, b.name || 'Picture', `background-image: url('${b.image_url}');`)).join('');
+  if (window.StudioGlow) box.querySelectorAll('[data-glow]').forEach(t => StudioGlow.mount(t, t.dataset.glow));
+  box.querySelectorAll('.prayer-bg-tile').forEach(t => t.onclick = () => {
+    prayerBackground = t.dataset.ref || null;
+    box.querySelectorAll('.prayer-bg-tile').forEach(x => x.classList.toggle('on', x === t));
+    updatePrayerSchState();
+  });
+}
+
 function updatePrayerSchState() {
   // Sync hex labels
   const titleColorEl = document.getElementById('prayerTitleColor');
@@ -7939,7 +8002,8 @@ function updatePrayerSchState() {
         linkedVerse: currentPrayerMode === 'combined' ? linkedVerseForPrayer : null,
         titleColor: titleColorEl?.value || '#ffffff',
         bodyColor:  bodyColorEl?.value  || '#e5e7eb',
-        boxColor:   boxColorEl?.value   || '#FFD700'
+        boxColor:   boxColorEl?.value   || '#FFD700',
+        background: prayerBackground || null
       }
     };
     enableAddBtn();
@@ -8293,6 +8357,8 @@ function prefillItemTypeContent(item) {
     const textEl  = document.getElementById('prayerSchText');
     if (titleEl) titleEl.value = item.title;
     if (textEl)  textEl.innerHTML = item.content?.text || '';
+    prayerBackground = item.content?.background || null;
+    renderPrayerBgPicker();
     const mode = item.content?.mode || 'combined';
     setPrayerMode(mode);
     if (mode === 'combined' && item.content?.linkedVerse) {

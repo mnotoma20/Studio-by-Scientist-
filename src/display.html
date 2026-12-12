@@ -512,6 +512,7 @@
 
   // Listen for verse display
   ipcRenderer.on('show-verse', (event, verse) => {
+  useItemBackground();
     console.log('📺 Received verse:', verse);
     hideAllOtherOverlays();
     resetInlineStyles();
@@ -574,6 +575,7 @@
     }, 10);
   });
 ipcRenderer.on('show-lyrics', (event, lyricsData) => {
+  useItemBackground();
   console.log('📺 Displaying lyrics:', lyricsData);
   hideAllOtherOverlays();
   resetInlineStyles();
@@ -625,6 +627,7 @@ ipcRenderer.on('show-lyrics', (event, lyricsData) => {
 
 
 ipcRenderer.on('show-prayer-combined', (event, data) => {
+  useItemBackground();
   console.log('🙏 Showing prayer combined:', data);
   hideAllOtherOverlays();
   resetInlineStyles();
@@ -667,6 +670,38 @@ ipcRenderer.on('show-prayer-combined', (event, data) => {
     autoFitContent();
   }, 10);
 });
+
+// ---- Per-item background (a prayer can carry its own picture or moving glow) ----
+// The operator sends 'set-item-background' right before the item; the next text item uses it once.
+// Anything sent without one (a Bible verse from the Bible tab, a song...) clears it again.
+let pendingItemBg = null;
+ipcRenderer.on('set-item-background', (_e, bg) => { pendingItemBg = bg || null; });
+function useItemBackground() {
+  const bg = pendingItemBg;
+  pendingItemBg = null;
+  let el = document.getElementById('itemBg');
+  if (!bg) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'itemBg';
+    el.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;background:#000 center / cover no-repeat;';
+    document.body.insertBefore(el, document.body.firstChild);
+  }
+  if (window.StudioGlow && StudioGlow.isRef(bg)) {
+    el.style.backgroundImage = 'none';
+    StudioGlow.mount(el, StudioGlow.keyOf(bg));
+  } else {
+    if (window.StudioGlow) StudioGlow.unmount(el);
+    el.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url("${String(bg).replace(/"/g, '%22')}")`;
+  }
+  const c = document.getElementById('content');
+  if (c) { c.style.position = 'relative'; c.style.zIndex = '10'; }
+}
+function dropItemBackground() {
+  pendingItemBg = null;
+  const el = document.getElementById('itemBg');
+  if (el) el.remove();
+}
 
 // Apply theme to display window
 let currentDisplayTheme = null;
@@ -749,6 +784,7 @@ ipcRenderer.on('apply-theme', (event, themeData) => {
 
 // Display a background image fullscreen
 ipcRenderer.on('show-background', (event, imageUrl) => {
+  dropItemBackground();
   console.log('🖼️ Showing background:', imageUrl);
   hideAllOtherOverlays();
 
@@ -811,6 +847,7 @@ videoEl.addEventListener('ended', () => { if (videoReportTimer) ipcRenderer.send
 videoEl.addEventListener('error', () => { if (videoEl.getAttribute('src')) ipcRenderer.send('video-state', videoSnapshot({ error: 'This video could not be played. Try an MP4 (H.264) file.' })); });
 
 ipcRenderer.on('show-video', (_event, d) => {
+  dropItemBackground();
   hideAllOtherOverlays();
   welcomeScreen.style.display = 'none';
   verseScreen.classList.remove('active');
@@ -871,6 +908,7 @@ function applyThemeColors(themeData) {
 }
   // Listen for multi-verse display (with counter)
   ipcRenderer.on('show-verse-multi', (event, data) => {
+  dropItemBackground();
     console.log('📺 Received verse:', data.verse, `(${data.current}/${data.total})`);
     hideAllOtherOverlays();
 
@@ -903,6 +941,7 @@ function applyThemeColors(themeData) {
 
   // Listen for clear screen
   ipcRenderer.on('show-pptx-slide', (event, slide) => {
+  dropItemBackground();
     hideContentBadge();
     hideAllOtherOverlays();
     const overlay = document.getElementById('pptxOverlay');
@@ -1005,6 +1044,7 @@ function applyThemeColors(themeData) {
   }
 
   ipcRenderer.on('show-slide-deck-page', (event, page) => {
+  dropItemBackground();
     hideContentBadge();
     hideAllOtherOverlays();
     const overlay = document.getElementById('slideDeckOverlay');
@@ -1035,6 +1075,7 @@ function applyThemeColors(themeData) {
   });
 
   ipcRenderer.on('clear-display', () => {
+  dropItemBackground();
   console.log('🧹 Clearing display');
   welcomeScreen.style.display = 'flex';
   verseScreen.classList.remove('active');
