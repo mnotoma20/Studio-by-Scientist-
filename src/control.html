@@ -755,11 +755,30 @@
   left: 220px;
   right: 0;
   bottom: 0;
-  grid-template-columns: 280px 1fr 400px;
+  grid-template-columns: 340px 1fr 340px;
   gap: 20px;
   padding: 20px;
   background: #0f0f1e;
 }
+.folder-pics-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin: 22px 0 10px; padding-top: 16px; border-top: 1px solid rgba(167,139,250,0.2); }
+.folder-pics-title { color: #a78bfa; font-size: 14px; font-weight: 700; }
+.folder-pics-sub { color: #6b7280; font-size: 11.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folder-pics-btn { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); color: #c4b5fd; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.folder-pics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.folder-pic { position: relative; cursor: pointer; border-radius: 8px; overflow: hidden; border: 2px solid rgba(167,139,250,0.15); background: rgba(45,45,74,0.4); aspect-ratio: 16 / 10; }
+.folder-pic.selected { border-color: #a78bfa; }
+.folder-pic img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .2s; }
+.folder-pic img.loaded { opacity: 1; }
+.folder-pic-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 4px; font-size: 10.5px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,0.75)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folder-pics-empty { grid-column: 1 / -1; padding: 14px; text-align: center; color: #6b7280; font-size: 12.5px; line-height: 1.5; border: 1px dashed rgba(167,139,250,0.25); border-radius: 8px; }
+.folder-pics-empty button, .folder-pics-more { margin-top: 8px; background: rgba(167,139,250,0.2); border: 1px solid rgba(167,139,250,0.35); color: #fff; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.folder-pics-more { grid-column: 1 / -1; margin-top: 4px; }
+.picfolder-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid rgba(167,139,250,0.18); border-radius: 8px; background: rgba(45,45,74,0.35); }
+.picfolder-row input[type=checkbox] { accent-color: #a78bfa; width: 17px; height: 17px; flex-shrink: 0; }
+.picfolder-text { flex: 1; min-width: 0; }
+.picfolder-name { color: #fff; font-size: 14px; font-weight: 600; }
+.picfolder-path { color: #6b7280; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pictureFolderList { display: flex; flex-direction: column; gap: 6px; }
 
 #backgroundsContent .books-panel {
   background: rgba(26, 26, 46, 0.9);
@@ -1902,6 +1921,18 @@
     <div id="backgroundsList" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
       <!-- Backgrounds render here -->
     </div>
+
+    <!-- Every picture in the folders chosen in Settings > Picture folders -->
+    <div class="folder-pics-head">
+      <div style="min-width: 0;">
+        <div class="folder-pics-title">From your folders</div>
+        <div id="folderPicsSub" class="folder-pics-sub"></div>
+      </div>
+      <button class="folder-pics-btn" onclick="openPictureFolderSettings()" title="Choose which folders to show">
+        <i data-lucide="folder-cog" style="width: 14px; height: 14px;"></i> Folders
+      </button>
+    </div>
+    <div id="folderPicsList" class="folder-pics-grid"></div>
   </div>
 
   <!-- Middle Panel: Preview -->
@@ -2441,6 +2472,17 @@
       <button class="settings-save-btn" onclick="saveAppearance()">
         <i data-lucide="save"></i> Save Appearance
       </button>
+    </div>
+
+    <!-- PICTURE FOLDERS -->
+    <div class="settings-card" id="pictureFoldersCard" style="margin-bottom: 20px;">
+      <div class="settings-card-header">
+        <i data-lucide="folder-open" style="width: 20px; height: 20px; color: #a78bfa;"></i>
+        <h3>Picture folders</h3>
+      </div>
+      <p class="bibles-intro">Every picture in the folders you turn on shows up in the Backgrounds tab by itself, newest first, with no uploading. A picture you save into one of these folders appears there a moment later. Subfolders one level down are included. Your files stay where they are.</p>
+      <div id="pictureFolderList"></div>
+      <button class="settings-save-btn" onclick="addPictureFolder()" style="margin-top: 10px;">+ Add another folder…</button>
     </div>
 
     <!-- BIBLES -->
@@ -4889,6 +4931,7 @@ let backgrounds = [];
 let logoBackground = null;
 
 async function loadBackgrounds() {
+  loadFolderPictures();
   const result = await ipcRenderer.invoke('get-backgrounds');
   if (result.success) {
     backgrounds = result.backgrounds;
@@ -4896,6 +4939,174 @@ async function loadBackgrounds() {
     logoBackground = backgrounds.find(b => b.is_logo);
   }
 }
+
+// ---- Pictures from the folders chosen in Settings > Picture folders ----
+let folderPictures = [];
+let folderPicFolders = [];
+let selectedFolderPic = null;     // a file path; selectedBg (library) and this are never both set
+let folderPicsShown = 0;
+const FOLDER_PICS_PAGE = 120;
+
+async function loadFolderPictures() {
+  try {
+    const r = await ipcRenderer.invoke('picture-folders-scan');
+    folderPictures = r.pictures || [];
+    folderPicFolders = r.folders || [];
+  } catch (_) { folderPictures = []; folderPicFolders = []; }
+  if (selectedFolderPic && !folderPictures.some((p) => p.path === selectedFolderPic)) clearBgSelection();
+  folderPicsShown = Math.max(FOLDER_PICS_PAGE, folderPicsShown);
+  renderFolderPictures();
+}
+
+// Thumbnails load only as they scroll into view
+const folderThumbObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const img = entry.target;
+    folderThumbObserver.unobserve(img);
+    ipcRenderer.invoke('picture-thumb', img.dataset.path).then((url) => {
+      img.src = url || img.dataset.full;
+      img.onload = () => img.classList.add('loaded');
+    });
+  }
+}, { rootMargin: '300px' });
+
+function renderFolderPictures() {
+  const list = document.getElementById('folderPicsList');
+  const sub = document.getElementById('folderPicsSub');
+  if (!list) return;
+  list.innerHTML = '';
+  if (!folderPicFolders.length) {
+    if (sub) sub.textContent = '';
+    const empty = document.createElement('div');
+    empty.className = 'folder-pics-empty';
+    empty.innerHTML = 'Show every picture from your Pictures, Desktop or Downloads folder here, no uploading.<br>';
+    const btn = document.createElement('button');
+    btn.textContent = 'Choose folders';
+    btn.onclick = openPictureFolderSettings;
+    empty.appendChild(btn);
+    list.appendChild(empty);
+    return;
+  }
+  if (sub) sub.textContent = `${folderPictures.length.toLocaleString()} picture${folderPictures.length === 1 ? '' : 's'} · ${folderPicFolders.join(', ')}`;
+  if (!folderPictures.length) {
+    const empty = document.createElement('div');
+    empty.className = 'folder-pics-empty';
+    empty.textContent = 'No pictures in these folders yet. Save one there and it appears here.';
+    list.appendChild(empty);
+    return;
+  }
+  for (const pic of folderPictures.slice(0, folderPicsShown)) {
+    const tile = document.createElement('div');
+    tile.className = 'folder-pic' + (selectedFolderPic === pic.path ? ' selected' : '');
+    tile.title = `${pic.name} — ${pic.folder}`;
+    const img = document.createElement('img');
+    img.alt = '';
+    img.dataset.path = pic.path;
+    img.dataset.full = pic.url;
+    const name = document.createElement('div');
+    name.className = 'folder-pic-name';
+    name.textContent = pic.name;
+    tile.append(img, name);
+    tile.addEventListener('click', () => selectFolderPic(pic.path));
+    tile.addEventListener('dblclick', () => { selectFolderPic(pic.path); displaySelectedBg(); });
+    list.appendChild(tile);
+    folderThumbObserver.observe(img);
+  }
+  if (folderPictures.length > folderPicsShown) {
+    const more = document.createElement('button');
+    more.className = 'folder-pics-more';
+    more.textContent = `Show ${Math.min(FOLDER_PICS_PAGE, folderPictures.length - folderPicsShown)} more`;
+    more.onclick = () => { folderPicsShown += FOLDER_PICS_PAGE; renderFolderPictures(); };
+    list.appendChild(more);
+  }
+}
+
+function selectFolderPic(filePath) {
+  const pic = folderPictures.find((p) => p.path === filePath);
+  if (!pic) return;
+  selectedFolderPic = filePath;
+  selectedBg = null;
+  const preview = document.getElementById('bgPreview');
+  preview.innerHTML = '';
+  const img = document.createElement('img');
+  img.src = pic.url;
+  img.style.cssText = 'max-width: 100%; max-height: 100%; object-fit: contain;';
+  preview.appendChild(img);
+  document.querySelectorAll('.folder-pic').forEach((t) => t.classList.toggle('selected', t.querySelector('img').dataset.path === filePath));
+  renderBackgrounds();
+}
+
+function clearBgSelection() {
+  selectedBg = null;
+  selectedFolderPic = null;
+  const preview = document.getElementById('bgPreview');
+  if (preview) preview.innerHTML = 'Select a background to preview';
+}
+
+function openPictureFolderSettings() {
+  const settingsTab = document.querySelectorAll('.menu-item')[7];
+  if (settingsTab) settingsTab.click();
+  setTimeout(() => {
+    const card = document.getElementById('pictureFoldersCard');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 120);
+}
+
+async function renderPictureFolderSettings() {
+  const list = document.getElementById('pictureFolderList');
+  if (!list) return;
+  let data;
+  try { data = await ipcRenderer.invoke('picture-folders-get'); } catch (_) { return; }
+  list.innerHTML = '';
+  const row = (name, folderPath, control) => {
+    const r = document.createElement('label');
+    r.className = 'picfolder-row';
+    const text = document.createElement('div');
+    text.className = 'picfolder-text';
+    const n = document.createElement('div'); n.className = 'picfolder-name'; n.textContent = name;
+    const p = document.createElement('div'); p.className = 'picfolder-path'; p.textContent = folderPath;
+    text.append(n, p);
+    if (control.type === 'checkbox') r.append(control, text); else r.append(text, control);
+    return r;
+  };
+  for (const c of data.choices) {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = c.on;
+    box.addEventListener('change', async () => {
+      await ipcRenderer.invoke('picture-folders-set', c.id, box.checked);
+      loadFolderPictures();
+    });
+    list.appendChild(row(c.label, c.path, box));
+  }
+  for (const f of data.custom) {
+    const remove = document.createElement('button');
+    remove.className = 'bible-row-remove';
+    remove.textContent = 'Remove';
+    remove.addEventListener('click', async (e) => {
+      e.preventDefault();
+      await ipcRenderer.invoke('picture-folders-remove', f.path);
+      await renderPictureFolderSettings();
+      loadFolderPictures();
+    });
+    list.appendChild(row(f.label, f.path, remove));
+  }
+}
+
+async function addPictureFolder() {
+  const added = await ipcRenderer.invoke('picture-folders-add');
+  if (!added) return;
+  await renderPictureFolderSettings();
+  await loadFolderPictures();
+  showSettingsToast(`Showing ${folderPictures.length.toLocaleString()} pictures in Backgrounds`);
+}
+
+// A picture saved into a watched folder: refresh if Backgrounds is open (opening the tab rescans anyway)
+ipcRenderer.on('picture-folders-changed', () => {
+  const tab = document.getElementById('backgroundsContent');
+  if (tab && tab.style.display === 'grid') loadFolderPictures();
+});
 
 async function handleBgUpload(event) {
   const file = event.target.files[0];
@@ -4952,14 +5163,21 @@ function renderBackgrounds() {
 
 function selectBg(bgId) {
   selectedBg = bgId;
+  selectedFolderPic = null;
+  document.querySelectorAll('.folder-pic.selected').forEach((t) => t.classList.remove('selected'));
   const bg = backgrounds.find(b => b.id === bgId);
   if (!bg) return;
-  document.getElementById('bgPreview').innerHTML = 
+  document.getElementById('bgPreview').innerHTML =
     `<img src="${bg.image_url}" style="max-width: 100%; max-height: 100%; object-fit: contain;">`;
   renderBackgrounds();
 }
 
 function displaySelectedBg() {
+  if (selectedFolderPic) {
+    const pic = folderPictures.find((p) => p.path === selectedFolderPic);
+    if (pic) ipcRenderer.send('display-background', pic.url);
+    return;
+  }
   if (!selectedBg) return alert('Select a background first');
   const bg = backgrounds.find(b => b.id === selectedBg);
   if (!bg) return;
@@ -4967,6 +5185,13 @@ function displaySelectedBg() {
 }
 
 async function setAsLogo() {
+  // A folder picture is saved into the library first, so the logo keeps working if the file moves
+  if (selectedFolderPic) {
+    const saved = await ipcRenderer.invoke('picture-to-library', selectedFolderPic);
+    if (!saved.success) return alert('Failed: ' + saved.error);
+    selectedFolderPic = null;
+    selectedBg = saved.background.id;
+  }
   if (!selectedBg) return alert('Select a background first');
   const result = await ipcRenderer.invoke('set-logo-background', selectedBg);
   if (result.success) {
@@ -4978,6 +5203,10 @@ async function setAsLogo() {
 }
 
 async function deleteBg() {
+  if (selectedFolderPic) {
+    const pic = folderPictures.find((p) => p.path === selectedFolderPic);
+    return alert(`"${pic ? pic.name : 'This picture'}" is a file in your ${pic ? pic.folder : ''} folder. The app never deletes your files. To stop showing a folder, turn it off in Settings > Picture folders.`);
+  }
   if (!selectedBg) return alert('Select a background first');
   if (!confirm('Delete this background?')) return;
   const result = await ipcRenderer.invoke('delete-background', selectedBg);
@@ -10046,6 +10275,7 @@ function openSettingsTab() {
   }
   renderSubscriptionStatus();
   loadSecondLangUi();
+  renderPictureFolderSettings();
   const ul = document.getElementById('uiLangSelect'); if (ul && window.StudioI18n) ul.value = StudioI18n.getLang();
 }
 

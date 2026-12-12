@@ -1097,6 +1097,159 @@ ipcMain.handle('save-background', async (event, bg) => {
   }
 });
 
+// ============================================
+// PICTURE FOLDERS: the Backgrounds tab shows every picture in the folders the church turns on in
+// Settings (Pictures / Desktop / Downloads / any folder they add), and keeps up as files are added.
+// The pictures stay where they are; nothing is copied or uploaded unless someone makes one the logo.
+// ============================================
+const PICTURE_FILE = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
+const MAX_FOLDER_PICTURES = 1500;
+
+function pictureFolderChoices() {
+  const on = store.get('pictureFolders.builtIn', {});
+  return [
+    { id: 'pictures', label: 'Pictures', path: app.getPath('pictures') },
+    { id: 'desktop', label: 'Desktop', path: app.getPath('desktop') },
+    { id: 'downloads', label: 'Downloads', path: app.getPath('downloads') },
+  ].map((c) => ({ ...c, on: !!on[c.id] }));
+}
+
+function customPictureFolders() {
+  return store.get('pictureFolders.custom', []).filter((p) => typeof p === 'string');
+}
+
+function activePictureFolders() {
+  const builtIn = pictureFolderChoices().filter((c) => c.on).map((c) => ({ label: c.label, path: c.path }));
+  const custom = customPictureFolders().map((p) => ({ label: path.basename(p), path: p }));
+  const seen = new Set();
+  return [...builtIn, ...custom].filter((f) => !seen.has(f.path) && seen.add(f.path));
+}
+
+// The folder itself plus one level of subfolders ("Downloads/Easter 2026"), skipping hidden
+// folders and app bundles -- deep enough for how people actually file pictures, shallow enough
+// that turning on Desktop doesn't walk an entire project tree.
+async function scanPictureFolder(folder, out, depth = 0) {
+  let entries;
+  try { entries = await fs.promises.readdir(folder.path, { withFileTypes: true }); } catch { return; }
+  for (const e of entries) {
+    if (out.length >= MAX_FOLDER_PICTURES) return;
+    if (e.name.startsWith('.')) continue;
+    const full = path.join(folder.path, e.name);
+    if (e.isDirectory()) {
+      if (depth < 1 && !/\.(app|photoslibrary|bundle)$/i.test(e.name) && e.name !== 'node_modules') {
+        await scanPictureFolder({ label: folder.label, path: full }, out, depth + 1);
+      }
+    } else if (PICTURE_FILE.test(e.name)) {
+      try {
+        const st = await fs.promises.stat(full);
+        if (st.size < 8 * 1024) continue;   // icons and thumbnails, not backgrounds
+        out.push({
+          path: full, name: e.name.replace(/\.[^.]+$/, ''), folder: folder.label,
+          mtime: st.mtimeMs, url: require('url').pathToFileURL(full).href,
+        });
+      } catch {}
+    }
+  }
+}
+
+ipcMain.handle('picture-folders-get', () => ({
+  choices: pictureFolderChoices(),
+  custom: customPictureFolders().map((p) => ({ path: p, label: path.basename(p) })),
+}));
+
+ipcMain.handle('picture-folders-set', (_e, id, on) => {
+  store.set(`pictureFolders.builtIn.${id}`, !!on);
+  watchPictureFolders();
+  return true;
+});
+
+ipcMain.handle('picture-folders-add', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(controlWindow, {
+    title: 'Choose a folder of pictures',
+    properties: ['openDirectory'],
+  });
+  if (canceled || !filePaths.length) return false;
+  const custom = customPictureFolders();
+  if (!custom.includes(filePaths[0])) store.set('pictureFolders.custom', [...custom, filePaths[0]]);
+  watchPictureFolders();
+  return true;
+});
+
+ipcMain.handle('picture-folders-remove', (_e, folderPath) => {
+  store.set('pictureFolders.custom', customPictureFolders().filter((p) => p !== folderPath));
+  watchPictureFolders();
+  return true;
+});
+
+ipcMain.handle('picture-folders-scan', async () => {
+  const pictures = [];
+  for (const folder of activePictureFolders()) await scanPictureFolder(folder, pictures);
+  pictures.sort((a, b) => b.mtime - a.mtime);
+  return { folders: activePictureFolders().map((f) => f.label), pictures, capped: pictures.length >= MAX_FOLDER_PICTURES };
+});
+
+// Small thumbnails for the grid (a folder of 12-megapixel photos would otherwise load every
+// full-size file into the window at once).
+const pictureThumbCache = new Map();
+ipcMain.handle('picture-thumb', async (_e, filePath) => {
+  if (pictureThumbCache.has(filePath)) return pictureThumbCache.get(filePath);
+  let url = null;
+  try {
+    const { nativeImage } = require('electron');
+    let img;
+    try { img = await nativeImage.createThumbnailFromPath(filePath, { width: 360, height: 220 }); }
+    catch { img = nativeImage.createFromPath(filePath); if (!img.isEmpty()) img = img.resize({ width: 360 }); }
+    if (img && !img.isEmpty()) url = img.toDataURL();
+  } catch {}
+  if (pictureThumbCache.size > 3000) pictureThumbCache.clear();
+  pictureThumbCache.set(filePath, url);
+  return url;
+});
+
+// "Set as logo" on a folder picture: the logo has to survive the file being moved or deleted (and
+// follow the church's account), so it is saved into the backgrounds library like an upload,
+// scaled to at most 1920 wide.
+ipcMain.handle('picture-to-library', async (_e, filePath) => {
+  try {
+    const { nativeImage } = require('electron');
+    let img = nativeImage.createFromPath(filePath);
+    if (img.isEmpty()) throw new Error('That picture could not be read');
+    if (img.getSize().width > 1920) img = img.resize({ width: 1920, quality: 'best' });
+    const image_url = `data:image/jpeg;base64,${img.toJPEG(88).toString('base64')}`;
+    const { data, error } = await supabase
+      .from('backgrounds')
+      .insert([{ name: path.basename(filePath).replace(/\.[^.]+$/, ''), image_url, is_logo: false, church_id: currentChurch?.id || null }])
+      .select()
+      .single();
+    if (error) throw error;
+    return { success: true, background: data };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+// New pictures saved into a watched folder show up without pressing anything.
+let pictureWatchers = [];
+let pictureChangeTimer = null;
+function watchPictureFolders() {
+  pictureWatchers.forEach((w) => { try { w.close(); } catch {} });
+  pictureWatchers = [];
+  for (const folder of activePictureFolders()) {
+    try {
+      const w = fs.watch(folder.path, { recursive: process.platform !== 'linux' }, (_type, name) => {
+        if (name && !PICTURE_FILE.test(String(name))) return;
+        clearTimeout(pictureChangeTimer);
+        pictureChangeTimer = setTimeout(() => {
+          if (controlWindow && !controlWindow.isDestroyed()) controlWindow.webContents.send('picture-folders-changed');
+        }, 1200);
+      });
+      w.on('error', () => {});
+      pictureWatchers.push(w);
+    } catch {}
+  }
+}
+app.whenReady().then(() => setTimeout(watchPictureFolders, 3000));
+
 ipcMain.handle('set-logo-background', async (event, bgId) => {
   try {
     const churchId = currentChurch?.id || null;
