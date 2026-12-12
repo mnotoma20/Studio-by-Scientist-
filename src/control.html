@@ -872,16 +872,51 @@
 /* Backgrounds Content Area */
 #backgroundsContent {
   display: none;
-  position: absolute;
-  top: 70px;
-  left: 220px;
-  right: 0;
-  bottom: 0;
-  grid-template-columns: 340px 1fr 340px;
-  gap: 20px;
-  padding: 20px;
+  position: absolute; top: 70px; left: 220px; right: 0; bottom: 0;
+  grid-template-columns: 250px minmax(0, 1fr) 330px;
   background: #0f0f1e;
 }
+@media (max-width: 1350px) { #backgroundsContent { grid-template-columns: 210px minmax(0, 1fr) 280px; } }
+.media-sources { display: flex; flex-direction: column; gap: 8px; padding: 18px !important; overflow-y: auto; min-height: 0; border-radius: 0 !important; border-width: 0 1px 0 0 !important; }
+.media-src-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #a6a0cc; margin-top: 12px; }
+.media-src-list, .media-folder-list { display: flex; flex-direction: column; gap: 2px; }
+.media-src { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: #f4f2ff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; transition: background .15s, border-color .15s; }
+.media-src:hover { background: rgba(255,255,255,0.05); }
+.media-src.on { border-color: rgba(167,139,250,0.5); background: rgba(167,139,250,0.14); }
+.media-src-dot { width: 14px; height: 14px; border-radius: 5px; flex-shrink: 0; }
+.media-src-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-src-count { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11px; color: #a6a0cc; }
+.media-folder { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; font-size: 13px; color: #e9e5ff; }
+.media-folder svg { flex-shrink: 0; }
+.media-add-folder { height: 36px; border-radius: 12px; border: 1px dashed rgba(167,139,250,0.4); background: transparent; color: #c4b5fd; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 4px; }
+.media-note { padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); font-size: 12px; line-height: 1.5; color: #c9c3ec; }
+.media-main { min-width: 0; min-height: 0; overflow-y: auto; padding: 18px 22px 24px; display: flex; flex-direction: column; gap: 18px; }
+.media-h { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.3px; color: #fff; }
+.media-sub { font-size: 13px; color: #a6a0cc; margin-top: 4px; }
+.media-sec-head { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: #c9c3ec; text-transform: uppercase; margin-bottom: 10px; }
+.media-section[hidden] { display: none; }
+.media-section .folder-pics-head { margin: 0 0 10px; padding-top: 0; border-top: 0; }
+.media-grid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important; gap: 12px !important; }
+.media-tile { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); background: #0b0820; padding: 0; transition: transform .25s ease, box-shadow .25s ease; }
+.media-tile:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(167,139,250,0.5); }
+.media-tile.selected { border: 2px solid #c4b5fd; box-shadow: 0 0 22px rgba(167,139,250,0.55); }
+.media-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.media-tile-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,0.72)); pointer-events: none; }
+.media-tile-name { position: absolute; left: 9px; right: 9px; bottom: 7px; font-size: 11.5px; font-weight: 700; color: #fff; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.media-tile-tag { position: absolute; right: 7px; top: 7px; height: 18px; display: flex; align-items: center; padding: 0 7px; border-radius: 999px; background: rgba(0,0,0,0.5); color: #e9d5ff; font-size: 9px; font-weight: 800; letter-spacing: 1px; pointer-events: none; }
+.media-tile-tag.logo { background: #ec4899; color: #fff; }
+.media-tile .sg-glow { z-index: 0; }
+.folder-pic { aspect-ratio: 16 / 9 !important; border-radius: 12px !important; border: 1px solid rgba(255,255,255,0.1) !important; }
+.folder-pic.selected { border: 2px solid #c4b5fd !important; box-shadow: 0 0 22px rgba(167,139,250,0.55); }
+.media-side { display: flex; flex-direction: column; gap: 14px; padding: 18px !important; overflow-y: auto; min-height: 0; border-radius: 0 !important; border-width: 0 0 0 1px !important; }
+.media-preview { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 14px; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; color: #8b84b8; font-size: 13px; box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.12); flex-shrink: 0; }
+.media-preview img { width: 100%; height: 100%; object-fit: contain; }
+#backgroundsContent .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-transform: none; letter-spacing: 0; }
+#backgroundsContent .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.media-side .btn-secondary { font-size: 13px; padding: 10px 8px; }
+.media-sel-info h4 { margin: 0; font-size: 17px; font-weight: 700; color: #fff; overflow-wrap: anywhere; }
+.media-sel-info div { font-size: 13px; color: #c9c3ec; margin-top: 4px; }
+.media-sel-info code { display: block; font-size: 11px; color: #a6a0cc; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .folder-pics-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin: 22px 0 10px; padding-top: 16px; border-top: 1px solid rgba(167,139,250,0.2); }
 .folder-pics-title { color: #a78bfa; font-size: 14px; font-weight: 700; }
 .folder-pics-sub { color: #6b7280; font-size: 11.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -902,27 +937,7 @@
 .picfolder-path { color: #6b7280; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #pictureFolderList { display: flex; flex-direction: column; gap: 6px; }
 
-#backgroundsContent .books-panel {
-  background: rgba(26, 26, 46, 0.9);
-  border: 2px solid rgba(167, 139, 250, 0.5);
-  border-radius: 12px;
-  padding: 20px;
-  overflow-y: auto;
-}
-
-#backgroundsContent .verses-panel {
-  background: rgba(26, 26, 46, 0.9);
-  border: 2px solid rgba(167, 139, 250, 0.5);
-  border-radius: 12px;
-  padding: 20px;
-}
-
-#backgroundsContent .preview-panel {
-  background: rgba(26, 26, 46, 0.9);
-  border: 2px solid rgba(167, 139, 250, 0.5);
-  border-radius: 12px;
-  padding: 20px;
-}
+#backgroundsContent .books-panel, #backgroundsContent .preview-panel { background: rgba(26, 26, 46, 0.9); border: 1px solid rgba(167, 139, 250, 0.25); }
 
 
 /* ============================================
@@ -2058,12 +2073,12 @@
 
 <!-- BACKGROUNDS CONTENT AREA -->
 <div id="backgroundsContent">
-  <!-- Left Panel: Backgrounds List -->
-  <div class="books-panel">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+  <!-- Left: where the media comes from (2027 mockup) -->
+  <aside class="books-panel media-sources">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
       <h3 style="color: #a78bfa; margin: 0; font-size: 16px; display:flex; align-items:center; gap:8px;">
         <i data-lucide="image" style="width: 18px; height: 18px; vertical-align: middle;"></i>
-        Backgrounds
+        Media
         <span class="tab-help-btn" onclick="startTabTour('backgrounds')" title="How this tab works">?</span>
       </h3>
       <label class="btn btn-secondary" style="cursor: pointer; font-size: 12px; padding: 6px 10px;">
@@ -2071,64 +2086,75 @@
         <input type="file" accept="image/*" onchange="handleBgUpload(event)" style="display: none;">
       </label>
     </div>
-    <div id="backgroundsList" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-      <!-- Backgrounds render here -->
+    <div class="media-src-label">SHOW</div>
+    <div class="media-src-list" id="mediaFilterList">
+      <button class="media-src" data-filter="all" onclick="setMediaFilter('all')"><span class="media-src-dot" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)"></span><span class="media-src-name">Everything</span><span class="media-src-count" id="mcAll"></span></button>
+      <button class="media-src" data-filter="library" onclick="setMediaFilter('library')"><span class="media-src-dot" style="background:#a78bfa"></span><span class="media-src-name">Your library</span><span class="media-src-count" id="mcLib"></span></button>
+      <button class="media-src" data-filter="moving" onclick="setMediaFilter('moving')"><span class="media-src-dot" style="background:#f472b6"></span><span class="media-src-name">Moving backgrounds</span><span class="media-src-count">4</span></button>
+      <button class="media-src" data-filter="folders" onclick="setMediaFilter('folders')"><span class="media-src-dot" style="background:#fbbf24"></span><span class="media-src-name">Picture folders</span><span class="media-src-count" id="mcFolders"></span></button>
+      <button class="media-src" data-filter="videos" onclick="setMediaFilter('videos')"><span class="media-src-dot" style="background:#38bdf8"></span><span class="media-src-name">Videos</span><span class="media-src-count" id="mcVid"></span></button>
     </div>
+    <div class="media-src-label">PICTURE FOLDERS</div>
+    <div id="mediaFolderList" class="media-folder-list"></div>
+    <button class="media-add-folder" onclick="openPictureFolderSettings()">+ Choose folders</button>
+    <div style="flex: 1;"></div>
+    <div class="media-note">New pictures in your folders show up here on their own. The app never deletes anything from your computer.</div>
+  </aside>
 
-    <!-- Every picture in the folders chosen in Settings > Picture folders -->
-    <div class="folder-pics-head">
+  <!-- Middle: everything, in one grid -->
+  <section class="media-main">
+    <div class="media-main-head">
       <div style="min-width: 0;">
-        <div class="folder-pics-title">From your folders</div>
-        <div id="folderPicsSub" class="folder-pics-sub"></div>
+        <h2 class="media-h">Media</h2>
+        <div class="media-sub" id="mediaSub"></div>
       </div>
-      <button class="folder-pics-btn" onclick="openPictureFolderSettings()" title="Choose which folders to show">
-        <i data-lucide="folder-cog" style="width: 14px; height: 14px;"></i> Folders
-      </button>
     </div>
-    <div id="folderPicsList" class="folder-pics-grid"></div>
-  </div>
-
-  <!-- Middle Panel: Preview -->
-  <div class="verses-panel" style="display: flex; flex-direction: column;">
-    <h3 style="color: #a78bfa; margin: 0 0 15px 0; font-size: 16px;">
-      <i data-lucide="eye" style="width: 18px; height: 18px; vertical-align: middle;"></i>
-      Preview
-    </h3>
-    <div id="bgPreview" style="
-      flex: 1;
-      background: #000;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #6b7280;
-      overflow: hidden;
-    ">
-      Select a background to preview
+    <div class="media-section" data-sec="library">
+      <div class="media-sec-head">Your library</div>
+      <div id="backgroundsList" class="media-grid"></div>
     </div>
-  </div>
+    <div class="media-section" data-sec="moving">
+      <div class="media-sec-head">Moving backgrounds</div>
+      <div id="mediaGlowList" class="media-grid"></div>
+    </div>
+    <div class="media-section" data-sec="folders">
+      <div class="folder-pics-head">
+        <div style="min-width: 0;">
+          <div class="media-sec-head" style="margin:0;">From your folders</div>
+          <div id="folderPicsSub" class="folder-pics-sub"></div>
+        </div>
+        <button class="folder-pics-btn" onclick="openPictureFolderSettings()" title="Choose which folders to show">
+          <i data-lucide="folder-cog" style="width: 14px; height: 14px;"></i> Folders
+        </button>
+      </div>
+      <div id="folderPicsList" class="folder-pics-grid media-grid"></div>
+    </div>
+    <div class="media-section" data-sec="videos">
+      <div class="media-sec-head">Videos</div>
+      <div id="mediaVideoList" class="media-grid"></div>
+    </div>
+  </section>
 
-  <!-- Right Panel: Actions -->
-  <div class="preview-panel">
-    <h3 style="color: #a78bfa; margin: 0 0 15px 0; font-size: 16px;">
-      <i data-lucide="settings" style="width: 18px; height: 18px; vertical-align: middle;"></i>
-      Actions
-    </h3>
-    <div style="display: flex; flex-direction: column; gap: 10px;">
-      <button class="btn btn-display" onclick="displaySelectedBg()" style="width: 100%;">
-        <i data-lucide="monitor"></i> Display on Projector
+  <!-- Right: the selected item -->
+  <aside class="preview-panel media-side">
+    <div class="media-src-label" style="margin-top:0;">SELECTED</div>
+    <div id="bgPreview" class="media-preview">Select something to preview</div>
+    <div id="mediaSelInfo" class="media-sel-info"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <button class="btn btn-display" onclick="displaySelectedBg()" style="width: 100%;" id="mediaShowBtn">
+        <i data-lucide="monitor"></i> Show on screen now
       </button>
-      <button class="btn btn-secondary" onclick="setAsLogo()" style="width: 100%;">
-        <i data-lucide="star"></i> Set as Logo
-      </button>
-      <button class="btn btn-secondary" onclick="deleteBg()" style="width: 100%; color: #ef4444;">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <button class="btn btn-secondary" onclick="useSelectedMediaInTheme()" style="width: 100%;">Use in a theme</button>
+        <button class="btn btn-secondary" onclick="setAsLogo()" style="width: 100%;"><i data-lucide="star"></i> Set as logo</button>
+      </div>
+      <button class="btn btn-secondary" onclick="deleteBg()" style="width: 100%; color: #fca5a5;">
         <i data-lucide="trash-2"></i> Delete
       </button>
     </div>
-    <div style="margin-top: 20px; padding: 12px; background: rgba(167,139,250,0.1); border-radius: 8px; font-size: 12px; color: #9ca3af;">
-      <strong style="color: #ec4899;">⭐ Logo</strong> auto-displays when you press CTRL+L during service.
-    </div>
-  </div>
+    <div style="flex: 1;"></div>
+    <div class="media-note"><strong style="color: #f9a8d4;">⭐ Logo</strong> shows when you press Ctrl+L or the Logo button during the service.</div>
+  </aside>
 </div>
 
 <!-- AI SERMON NOTES CONTENT AREA -->
@@ -5320,6 +5346,7 @@ async function loadFolderPictures() {
   if (selectedFolderPic && !folderPictures.some((p) => p.path === selectedFolderPic)) clearBgSelection();
   folderPicsShown = Math.max(FOLDER_PICS_PAGE, folderPicsShown);
   renderFolderPictures();
+  renderMediaExtras();
 }
 
 // Thumbnails load only as they scroll into view
@@ -5391,7 +5418,10 @@ function selectFolderPic(filePath) {
   if (!pic) return;
   selectedFolderPic = filePath;
   selectedBg = null;
+  clearMediaExtrasSelection();
   const preview = document.getElementById('bgPreview');
+  if (window.StudioGlow) StudioGlow.unmount(preview);
+  setMediaInfo(pic.name, 'Picture · from your ' + pic.folder + ' folder', pic.path);
   preview.innerHTML = '';
   const img = document.createElement('img');
   img.src = pic.url;
@@ -5404,8 +5434,11 @@ function selectFolderPic(filePath) {
 function clearBgSelection() {
   selectedBg = null;
   selectedFolderPic = null;
+  clearMediaExtrasSelection();
+  setMediaInfo('');
   const preview = document.getElementById('bgPreview');
-  if (preview) preview.innerHTML = 'Select a background to preview';
+  if (preview && window.StudioGlow) StudioGlow.unmount(preview);
+  if (preview) preview.innerHTML = 'Select something to preview';
 }
 
 function openPictureFolderSettings() {
@@ -5500,34 +5533,138 @@ function showBgMenu(event, bgId) {
 // Track selected background
 let selectedBg = null;
 
-// Override renderBackgrounds to support selection + click-to-preview
+// Library pictures as tiles, like the 2027 mockup's Media grid
 function renderBackgrounds() {
   const list = document.getElementById('backgroundsList');
   if (!backgrounds.length) {
-    list.innerHTML = '<div style="padding: 20px; text-align: center; color: #6b7280; grid-column: 1 / -1;">No backgrounds yet</div>';
-    return;
+    list.innerHTML = '<div class="folder-pics-empty">Nothing uploaded yet. Press Upload, or pick a picture from your folders and press "Set as logo" or "Use in a theme" to keep it here.</div>';
+  } else {
+    list.innerHTML = backgrounds.map(bg => `
+      <button class="media-tile${selectedBg === bg.id ? ' selected' : ''}" onclick="selectBg('${bg.id}')" ondblclick="selectBg('${bg.id}'); displaySelectedBg();" title="${escHtml(bg.name || '')}">
+        <img src="${bg.image_url}" alt="" loading="lazy">
+        <span class="media-tile-shade"></span>
+        <span class="media-tile-name">${escHtml(bg.name || 'Picture')}</span>
+        ${bg.is_logo ? '<span class="media-tile-tag logo">⭐ LOGO</span>' : ''}
+      </button>`).join('');
   }
-  list.innerHTML = backgrounds.map(bg => `
-    <div onclick="selectBg('${bg.id}')" oncontextmenu="showBgMenu(event, '${bg.id}')" style="
-      position: relative;
-      cursor: pointer;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 2px solid ${selectedBg === bg.id ? '#a78bfa' : (bg.is_logo ? '#ec4899' : 'rgba(167,139,250,0.2)')};
-      transition: border-color 0.2s;
-    ">
-      <img src="${bg.image_url}" style="width: 100%; height: 100px; object-fit: cover;">
-      <div style="padding: 8px; background: rgba(26,26,46,0.9);">
-        <div style="font-size: 12px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${bg.name}</div>
-        ${bg.is_logo ? '<div style="font-size: 10px; color: #ec4899;">⭐ LOGO</div>' : ''}
-      </div>
-    </div>
-  `).join('');
+  renderMediaExtras();
+}
+
+// ---- Media tab extras: moving backgrounds, videos, the source list and filter ----
+let mediaFilter = 'all';
+let selectedGlow = null;    // index into DEFAULT_THEME_BACKGROUNDS (a moving glow)
+let selectedVideo = null;   // index into videoLibrary
+
+function mediaGlows() { return DEFAULT_THEME_BACKGROUNDS.map((b, i) => ({ ...b, i })).filter(b => b.glow); }
+
+function renderMediaExtras() {
+  const glowList = document.getElementById('mediaGlowList');
+  if (!glowList) return;
+  // moving backgrounds: built once, so their motion doesn't restart on every refresh
+  if (!glowList.children.length) {
+    glowList.innerHTML = mediaGlows().map(g => `
+      <button class="media-tile" data-glow-index="${g.i}" onclick="selectGlowMedia(${g.i})" ondblclick="selectGlowMedia(${g.i}); displaySelectedBg();">
+        <span class="media-tile-shade"></span>
+        <span class="media-tile-name">${escHtml(g.name)}</span>
+        <span class="media-tile-tag">● MOVING</span>
+      </button>`).join('');
+    if (window.StudioGlow) glowList.querySelectorAll('.media-tile').forEach(t => StudioGlow.mount(t, DEFAULT_THEME_BACKGROUNDS[+t.dataset.glowIndex].glow));
+  }
+  glowList.querySelectorAll('.media-tile').forEach(t => t.classList.toggle('selected', +t.dataset.glowIndex === selectedGlow));
+
+  const vids = document.getElementById('mediaVideoList');
+  vids.innerHTML = videoLibrary.length ? videoLibrary.map((v, i) => `
+    <button class="media-tile${selectedVideo === i ? ' selected' : ''}" onclick="selectVideoMedia(${i})" style="background: radial-gradient(90% 100% at 80% 10%, rgba(56,189,248,0.35), transparent 70%), linear-gradient(160deg, #0f1c45, #0b0820);">
+      <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"><span style="width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.35);color:#fff;font-size:14px;">▶</span></span>
+      <span class="media-tile-shade"></span>
+      <span class="media-tile-name">${escHtml(v.name)}</span>
+      <span class="media-tile-tag">VIDEO</span>
+    </button>`).join('') : '<div class="folder-pics-empty">No videos yet. Add them in the Videos tab.</div>';
+
+  // left column: folders with their counts, and the totals
+  const byFolder = {};
+  folderPictures.forEach(p => { byFolder[p.folder] = (byFolder[p.folder] || 0) + 1; });
+  const fl = document.getElementById('mediaFolderList');
+  fl.innerHTML = folderPicFolders.length ? folderPicFolders.map(f => `
+    <div class="media-folder"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+      <span class="media-src-name">${escHtml(f)}</span><span class="media-src-count">${(byFolder[f] || 0).toLocaleString()}</span></div>`).join('')
+    : '<div class="media-folder" style="color:#8b84b8;">None chosen yet</div>';
+  const total = backgrounds.length + mediaGlows().length + folderPictures.length + videoLibrary.length;
+  const set = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n.toLocaleString(); };
+  set('mcAll', total); set('mcLib', backgrounds.length); set('mcFolders', folderPictures.length); set('mcVid', videoLibrary.length);
+  const sub = document.getElementById('mediaSub');
+  if (sub) sub.textContent = `${backgrounds.length} in your library · ${folderPictures.length.toLocaleString()} from your folders · ${mediaGlows().length} moving · ${videoLibrary.length} video${videoLibrary.length === 1 ? '' : 's'}`;
+  applyMediaFilter();
+}
+
+function setMediaFilter(f) { mediaFilter = f; applyMediaFilter(); }
+function applyMediaFilter() {
+  document.querySelectorAll('#backgroundsContent .media-section').forEach(sec => { sec.hidden = mediaFilter !== 'all' && sec.dataset.sec !== mediaFilter; });
+  document.querySelectorAll('#mediaFilterList .media-src').forEach(b => b.classList.toggle('on', b.dataset.filter === mediaFilter));
+}
+
+function setMediaInfo(title, meta, where) {
+  const box = document.getElementById('mediaSelInfo');
+  if (box) box.innerHTML = title ? `<h4>${escHtml(title)}</h4><div>${escHtml(meta || '')}</div>${where ? `<code>${escHtml(where)}</code>` : ''}` : '';
+}
+
+function clearMediaExtrasSelection() {
+  selectedGlow = null;
+  selectedVideo = null;
+  document.querySelectorAll('#mediaGlowList .media-tile.selected, #mediaVideoList .media-tile.selected').forEach(t => t.classList.remove('selected'));
+}
+
+function selectGlowMedia(i) {
+  selectedBg = null; selectedFolderPic = null; selectedVideo = null; selectedGlow = i;
+  document.querySelectorAll('.folder-pic.selected').forEach(t => t.classList.remove('selected'));
+  renderBackgrounds();
+  const pv = document.getElementById('bgPreview');
+  pv.innerHTML = '';
+  if (window.StudioGlow) StudioGlow.mount(pv, DEFAULT_THEME_BACKGROUNDS[i].glow);
+  setMediaInfo(DEFAULT_THEME_BACKGROUNDS[i].name, 'Moving background · built in', 'Works on every computer, no file needed');
+}
+
+function selectVideoMedia(i) {
+  selectedBg = null; selectedFolderPic = null; selectedGlow = null; selectedVideo = i;
+  document.querySelectorAll('.folder-pic.selected').forEach(t => t.classList.remove('selected'));
+  renderBackgrounds();
+  const v = videoLibrary[i];
+  const pv = document.getElementById('bgPreview');
+  if (window.StudioGlow) StudioGlow.unmount(pv);
+  pv.innerHTML = `<span style="display:flex;flex-direction:column;align-items:center;gap:10px;color:#e0f2fe;"><span style="width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.4);font-size:18px;">▶</span>${escHtml(v.name)}</span>`;
+  setMediaInfo(v.name, 'Video · plays with the controls in the Videos tab', v.path);
+}
+
+// "Use in a theme": opens Themes with a new theme already using this background
+async function useSelectedMediaInTheme() {
+  const goThemes = () => { const t = [...document.querySelectorAll('.menu-item')].find(m => /Themes/.test(m.textContent)); if (t) t.click(); };
+  if (selectedGlow !== null) { goThemes(); setTimeout(() => quickCreateThemeFromDefault(selectedGlow, 'bible'), 150); return; }
+  if (selectedVideo !== null) return alert('Videos are played from the Videos tab. For a moving background in a theme, use one of the Moving backgrounds, or choose a short looping video in the theme editor.');
+  if (selectedFolderPic) {
+    const saved = await ipcRenderer.invoke('picture-to-library', selectedFolderPic);
+    if (!saved.success) return alert('Failed: ' + saved.error);
+    await loadBackgrounds();
+    selectBg(saved.background.id);
+  }
+  const bg = backgrounds.find(b => b.id === selectedBg);
+  if (!bg) return alert('Select a picture or a moving background first');
+  goThemes();
+  setTimeout(() => {
+    createNewTheme();
+    currentTheme.name = bg.name || '';
+    uploadedImageUrl = bg.image_url;
+    currentTheme.background_url = bg.image_url;
+    renderThemeEditor();
+    updatePreview();
+  }, 150);
 }
 
 function selectBg(bgId) {
   selectedBg = bgId;
   selectedFolderPic = null;
+  clearMediaExtrasSelection();
+  { const pv = document.getElementById('bgPreview'); if (pv && window.StudioGlow) StudioGlow.unmount(pv); }
+  { const b = backgrounds.find(x => x.id === bgId); if (b) setMediaInfo(b.name || 'Picture', b.is_logo ? 'In your library · your logo' : 'In your library', ''); }
   document.querySelectorAll('.folder-pic.selected').forEach((t) => t.classList.remove('selected'));
   const bg = backgrounds.find(b => b.id === bgId);
   if (!bg) return;
@@ -5537,18 +5674,22 @@ function selectBg(bgId) {
 }
 
 function displaySelectedBg() {
+  if (selectedGlow !== null) { ipcRenderer.send('display-background', 'glow:' + DEFAULT_THEME_BACKGROUNDS[selectedGlow].glow); setBibleOnScreen(null); return; }
+  if (selectedVideo !== null) { playVideo(selectedVideo); return; }
   if (selectedFolderPic) {
     const pic = folderPictures.find((p) => p.path === selectedFolderPic);
-    if (pic) ipcRenderer.send('display-background', pic.url);
+    if (pic) { ipcRenderer.send('display-background', pic.url); setBibleOnScreen(null); }
     return;
   }
-  if (!selectedBg) return alert('Select a background first');
+  if (!selectedBg) return alert('Select something first');
   const bg = backgrounds.find(b => b.id === selectedBg);
   if (!bg) return;
   ipcRenderer.send('display-background', bg.image_url);
+  setBibleOnScreen(null);
 }
 
 async function setAsLogo() {
+  if (selectedGlow !== null || selectedVideo !== null) return alert('The logo needs to be a picture. Pick one from your library or your folders.');
   // A folder picture is saved into the library first, so the logo keeps working if the file moves
   if (selectedFolderPic) {
     const saved = await ipcRenderer.invoke('picture-to-library', selectedFolderPic);
@@ -5567,6 +5708,8 @@ async function setAsLogo() {
 }
 
 async function deleteBg() {
+  if (selectedGlow !== null) return alert('Moving backgrounds are built into the app, so they can\'t be deleted.');
+  if (selectedVideo !== null) return alert('Remove videos in the Videos tab.');
   if (selectedFolderPic) {
     const pic = folderPictures.find((p) => p.path === selectedFolderPic);
     return alert(`"${pic ? pic.name : 'This picture'}" is a file in your ${pic ? pic.folder : ''} folder. The app never deletes your files. To stop showing a folder, turn it off in Settings > Picture folders.`);
@@ -5575,8 +5718,7 @@ async function deleteBg() {
   if (!confirm('Delete this background?')) return;
   const result = await ipcRenderer.invoke('delete-background', selectedBg);
   if (result.success) {
-    selectedBg = null;
-    document.getElementById('bgPreview').innerHTML = 'Select a background to preview';
+    clearBgSelection();
     await loadBackgrounds();
   } else {
     alert('Failed: ' + result.error);

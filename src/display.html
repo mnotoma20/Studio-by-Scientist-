@@ -761,7 +761,16 @@ ipcRenderer.on('show-background', (event, imageUrl) => {
   // Use dedicated overlay so image fills edge to edge with no bars and no cropping
   const bgOverlay = document.getElementById('bgImageOverlay');
   const bgImg = document.getElementById('bgImageEl');
-  bgImg.src = imageUrl;
+  if (window.StudioGlow && StudioGlow.isRef(imageUrl)) {
+    // A moving glow background ('glow:aurora'), drawn live instead of a picture
+    bgImg.removeAttribute('src');
+    bgImg.style.display = 'none';
+    StudioGlow.mount(bgOverlay, StudioGlow.keyOf(imageUrl));
+  } else {
+    if (window.StudioGlow) StudioGlow.unmount(bgOverlay);
+    bgImg.style.display = 'block';
+    bgImg.src = imageUrl;
+  }
   bgOverlay.style.display = 'block';
   document.body.style.backgroundImage = '';
   
