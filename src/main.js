@@ -776,9 +776,9 @@ ipcMain.on('display-verse', (event, verseData) => {
 
 // Operator-positioned text box (Position & size editor): {x,y,w,h} percent of the screen, or null
 // for the default centered layout.
-// A schedule item's own background (prayers), sent just before the item
-ipcMain.on('set-item-background', (_event, bg) => {
-  broadcastToDisplays('set-item-background', typeof bg === 'string' && bg.length < 12_000_000 ? bg : null);
+// A schedule item's own theme (prayers), sent just before the item
+ipcMain.on('set-item-theme', (_event, theme) => {
+  broadcastToDisplays('set-item-theme', theme && typeof theme === 'object' ? theme : null);
 });
 
 ipcMain.on('set-box-layout', (_event, layout) => {

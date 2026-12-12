@@ -671,42 +671,60 @@ ipcRenderer.on('show-prayer-combined', (event, data) => {
   }, 10);
 });
 
-// ---- Per-item background (a prayer can carry its own picture or moving glow) ----
-// The operator sends 'set-item-background' right before the item; the next text item uses it once.
-// Anything sent without one (a Bible verse from the Bible tab, a song...) clears it again.
-let pendingItemBg = null;
-ipcRenderer.on('set-item-background', (_e, bg) => { pendingItemBg = bg || null; });
+// ---- Per-item theme (a prayer can use one of the church's saved themes) ----
+// The operator sends 'set-item-theme' right before the item; the next text item wears it.
+// The next item sent without one (a Bible verse from the Bible tab, a song...) gets the
+// screen's own theme back, so a prayer's theme never sticks.
+let pendingItemTheme = null;
+let itemThemeActive = false;
+let baseTheme = null;          // the screen's own theme while an item theme is showing
+ipcRenderer.on('set-item-theme', (_e, theme) => { pendingItemTheme = theme || null; });
 function useItemBackground() {
-  const bg = pendingItemBg;
-  pendingItemBg = null;
-  let el = document.getElementById('itemBg');
-  if (!bg) { if (el) el.remove(); return; }
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'itemBg';
-    el.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;background:#000 center / cover no-repeat;';
-    document.body.insertBefore(el, document.body.firstChild);
+  const t = pendingItemTheme;
+  pendingItemTheme = null;
+  if (t) {
+    if (!itemThemeActive) baseTheme = currentDisplayTheme;
+    itemThemeActive = true;
+    applyDisplayTheme(t);
+  } else if (itemThemeActive) {
+    restoreBaseTheme();
   }
-  if (window.StudioGlow && StudioGlow.isRef(bg)) {
-    el.style.backgroundImage = 'none';
-    StudioGlow.mount(el, StudioGlow.keyOf(bg));
-  } else {
-    if (window.StudioGlow) StudioGlow.unmount(el);
-    el.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url("${String(bg).replace(/"/g, '%22')}")`;
-  }
-  const c = document.getElementById('content');
-  if (c) { c.style.position = 'relative'; c.style.zIndex = '10'; }
 }
 function dropItemBackground() {
-  pendingItemBg = null;
-  const el = document.getElementById('itemBg');
-  if (el) el.remove();
+  pendingItemTheme = null;
+  if (itemThemeActive) restoreBaseTheme();
+}
+function restoreBaseTheme() {
+  itemThemeActive = false;
+  if (baseTheme) applyDisplayTheme(baseTheme);
+  else clearDisplayTheme();
+  baseTheme = null;
+}
+// Back to no theme at all: plain background and the built-in colours
+function clearDisplayTheme() {
+  currentDisplayTheme = null;
+  document.body.style.backgroundImage = '';
+  const m = document.getElementById('themeMotion'); if (m) m.remove();
+  const o = document.getElementById('themeOverlay'); if (o) o.remove();
+  if (window.StudioGlow) StudioGlow.unmount(document.body);
+  document.body.classList.remove('theme-light');
+  ['verseRef', 'verseText', 'prayerTitle', 'prayerText', 'prayerVerseRef', 'prayerVerseText'].forEach((id) => {
+    const el = document.getElementById(id); if (el) { el.style.color = ''; if (id === 'verseText') el.style.fontSize = ''; }
+  });
+  const box = document.getElementById('prayerVerseBox'); if (box) box.style.borderColor = '';
 }
 
 // Apply theme to display window
 let currentDisplayTheme = null;
 
 ipcRenderer.on('apply-theme', (event, themeData) => {
+  // the operator chose this screen's theme: it is the base again, whatever a prayer was wearing
+  itemThemeActive = false;
+  baseTheme = null;
+  applyDisplayTheme(themeData);
+});
+
+function applyDisplayTheme(themeData) {
   console.log('🎨 Applying theme to display:', themeData);
   
   // SAVE THEME SO IT PERSISTS!
@@ -780,7 +798,7 @@ ipcRenderer.on('apply-theme', (event, themeData) => {
   applyThemeColors(themeData);
   
   console.log('✅ Theme applied successfully!');
-});
+}
 
 // Display a background image fullscreen
 ipcRenderer.on('show-background', (event, imageUrl) => {

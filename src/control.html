@@ -295,6 +295,7 @@
     .prayer-bg-tile { position: relative; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; padding: 0; cursor: pointer; border: 1px solid rgba(255,255,255,0.14); background: #0b0820 center / cover no-repeat; transition: transform .2s, box-shadow .2s; }
     .prayer-bg-tile:hover { transform: translateY(-2px); }
     .prayer-bg-tile.on { border: 2px solid #c4b5fd; box-shadow: 0 0 16px rgba(167,139,250,0.6); }
+    .prayer-bg-tile small { display: block; font-size: 9px; font-weight: 600; opacity: .8; }
     .prayer-bg-tile span { position: absolute; left: 5px; right: 5px; bottom: 3px; z-index: 1; font-size: 10px; font-weight: 700; color: #fff; text-align: left; text-shadow: 0 1px 4px rgba(0,0,0,0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .prayer-bg-tile .sg-glow { z-index: 0; }
     /* ── Add Item window in the 2027 look ── */
@@ -5889,6 +5890,7 @@ async function selectSchedule(id) {
   const result = await ipcRenderer.invoke('get-schedule-items', id);
   if (result.success) {
     scheduleItems = result.items;
+    ensureThemesLoaded().then(() => { if (currentSchedule?.id === id) updateSchedulePreviews(); });   // prayers' themes in the previews
     renderScheduleHeader();
     renderScheduleItems();
     updateSchedulePreviews();
@@ -6276,7 +6278,9 @@ function buildSlidePreviewHtml(item, isSmall) {
 
 // A text slide preview in the 2027 look: the item's own background (prayers) or the glow, sized to the box
 function spTextSlide(item, text, opts) {
-  const bg = item.content?.background || null;
+  const th = item.content?.themeId ? themeById(item.content.themeId) : null;
+  let bg = th ? (th.background_url || null) : (item.content?.background || null);
+  if (bg && bg.startsWith('motion:')) bg = null;
   const glow = bg && window.StudioGlow && StudioGlow.isRef(bg) ? StudioGlow.keyOf(bg) : null;
   const bgStyle = !bg
     ? 'background: radial-gradient(100% 90% at 80% 10%, rgba(139,92,246,0.55), transparent 60%), radial-gradient(90% 80% at 10% 100%, rgba(236,72,153,0.28), transparent 60%), linear-gradient(160deg, #23124d, #0b0820);'
@@ -6285,7 +6289,7 @@ function spTextSlide(item, text, opts) {
   const fs = words <= 10 ? 5.4 : words <= 22 ? 4.4 : words <= 40 ? 3.5 : words <= 70 ? 2.8 : 2.2;
   return `<div class="sp-slide" ${glow ? `data-glow="${glow}"` : ''} style="${bgStyle}"><div class="sp-inner">
     ${opts.above ? `<div class="sp-label">${escHtml(opts.above)}</div>` : ''}
-    <div class="sp-text${opts.serif ? ' serif' : ''}" style="font-size:${fs}cqw">${escHtml(text || '')}</div>
+    <div class="sp-text${opts.serif ? ' serif' : ''}" style="font-size:${fs}cqw;${th && th.text_color ? `color:${th.text_color};` : ''}">${escHtml(text || '')}</div>
     ${opts.below ? `<div class="sp-label">${escHtml(opts.below)}</div>` : ''}
   </div></div>`;
 }
@@ -6336,16 +6340,24 @@ function formatCountdown(seconds) {
   return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
 }
 
-function displayScheduleItem() {
+async function displayScheduleItem() {
   const item = scheduleItems[currentScheduleItemIndex];
   if (!item) return;
+  // a prayer can wear one of the saved themes; everything else goes back to the screen's theme
+  let itemTheme = null;
+  if (item.content && item.content.themeId) {
+    await ensureThemesLoaded();
+    const t = themeById(item.content.themeId);
+    if (t) itemTheme = await themeDisplayPayload(t);
+  }
+  if (scheduleItems[currentScheduleItemIndex] !== item) return;   // moved on while loading
   setBibleOnScreen(null);                       // clears the Bible / Songs badges
   setSchedOnScreen(currentScheduleItemIndex);
   renderScheduleItems();
   // Each item remembers its own Position & size (null = default centered), sent before the content
   // so the projector fits the text to the right box.
   ipcRenderer.send('set-box-layout', (item.content && item.content.layout) || null);
-  ipcRenderer.send('set-item-background', (item.content && item.content.background) || null);
+  ipcRenderer.send('set-item-theme', itemTheme);
 
   if (item.type === 'prayer') {
     const mode = item.content?.mode || 'combined';
@@ -6355,9 +6367,10 @@ function displayScheduleItem() {
         text: item.content.text || '',
         richText: true,
         verse: item.content.linkedVerse || null,
-        titleColor: item.content.titleColor || null,
-        bodyColor:  item.content.bodyColor  || null,
-        boxColor:   item.content.boxColor   || null,
+        // a chosen theme brings its own colours; the slide colours apply only without one
+        titleColor: itemTheme ? null : (item.content.titleColor || null),
+        bodyColor:  itemTheme ? null : (item.content.bodyColor  || null),
+        boxColor:   itemTheme ? null : (item.content.boxColor   || null),
         bodyFontSize: schedFS()
       });
     } else {
@@ -6574,7 +6587,7 @@ async function deleteSchedule() {
 
 function openAddItemModal() {
   addItemState = { type: null, data: null };
-  prayerBgLibrary = null;   // pick up pictures added since last time
+  prayerThemesLoaded = false;   // pick up themes made since last time
   announcementSlides = [''];
   _annPreviewIndex = 0;
   document.getElementById('addItemModal').style.display = 'flex';
@@ -7713,7 +7726,7 @@ async function selectItemType(type) {
   } else if (type === 'prayer') {
     currentPrayerMode = 'combined';
     linkedVerseForPrayer = null;
-    prayerBackground = null;
+    prayerThemeId = null;
     content.innerHTML = `
       <div style="display: flex; flex-direction: column; gap: 12px;">
         <input type="text" id="prayerSchTitle" placeholder="Opening Prayer"
@@ -7758,7 +7771,7 @@ async function selectItemType(type) {
           </div>
         </div>
         <div>
-          <div style="font-size: 11px; color: #6b7280; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;">Background</div>
+          <div style="font-size: 11px; color: #6b7280; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;">Theme</div>
           <div id="prayerBgPicker" class="prayer-bg-picker"></div>
         </div>
         <div>
@@ -7960,28 +7973,50 @@ function setPrayerMode(mode) {
   updatePrayerSchState();
 }
 
-// ---- A prayer's own background: the theme's (default), a moving glow, or a library picture ----
-let prayerBackground = null;
-let prayerBgLibrary = null;
+// ---- A prayer's own theme: one of the church's saved themes, or the screen's theme (default) ----
+let prayerThemeId = null;
+let prayerThemesLoaded = false;
+async function ensureThemesLoaded() {
+  if (prayerThemesLoaded && themes.length) return;
+  try { const r = await ipcRenderer.invoke('get-themes'); if (r.success) themes = r.themes; } catch (_) {}
+  prayerThemesLoaded = true;
+}
+function themeSwatchStyle(t) {
+  const ref = t.background_url || '';
+  if (!ref || ref.startsWith('motion:') || (window.StudioGlow && StudioGlow.isRef(ref))) return 'background: linear-gradient(135deg, #2a1f55, #120a2e);';
+  return `background-image: url('${String(ref).replace(/'/g, '%27')}');`;
+}
 async function renderPrayerBgPicker() {
   const box = document.getElementById('prayerBgPicker');
   if (!box) return;
-  if (prayerBgLibrary === null) {
-    try { const r = await ipcRenderer.invoke('get-backgrounds'); prayerBgLibrary = r.success ? r.backgrounds : []; } catch (_) { prayerBgLibrary = []; }
-  }
-  const glows = DEFAULT_THEME_BACKGROUNDS.filter(b => b.glow);
-  const tile = (ref, label, style, extra) => `<button type="button" class="prayer-bg-tile${(prayerBackground || null) === ref ? ' on' : ''}" data-ref="${ref ? escHtml(ref) : ''}" ${extra || ''} title="${escHtml(label)}" style="${style}"><span>${escHtml(label)}</span></button>`;
+  await ensureThemesLoaded();
+  const tile = (id, name, sub, style, glow) => `<button type="button" class="prayer-bg-tile${(prayerThemeId || null) === id ? ' on' : ''}" data-id="${id || ''}" ${glow ? `data-glow="${glow}"` : ''} title="${escHtml(name)}" style="${style}"><span>${escHtml(name)}${sub ? `<small>${escHtml(sub)}</small>` : ''}</span></button>`;
   box.innerHTML =
-    tile(null, 'Theme', 'background: repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0 6px, transparent 6px 12px), #15122b;') +
-    glows.map(g => tile('glow:' + g.glow, g.name.replace(' Glow', ''), '', `data-glow="${g.glow}"`)).join('') +
-    (prayerBgLibrary || []).slice(0, 24).map(b => tile(b.image_url, b.name || 'Picture', `background-image: url('${b.image_url}');`)).join('');
-  if (window.StudioGlow) box.querySelectorAll('[data-glow]').forEach(t => StudioGlow.mount(t, t.dataset.glow));
+    tile(null, 'Screen’s theme', 'whatever is on', 'background: repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0 6px, transparent 6px 12px), #15122b;') +
+    themes.map(t => tile(t.id, t.name || 'Untitled', t.type === 'songs' ? 'Songs theme' : 'Bible theme', themeSwatchStyle(t), window.StudioGlow ? StudioGlow.keyOf(t.background_url) : null)).join('') +
+    (themes.length ? '' : '<div style="grid-column:1/-1;font-size:12px;color:#8b84b8;padding:4px 2px;">No saved themes yet. Make one in the Themes tab and it shows up here.</div>');
+  if (window.StudioGlow) box.querySelectorAll('[data-glow]').forEach(t => { if (t.dataset.glow) StudioGlow.mount(t, t.dataset.glow); });
   box.querySelectorAll('.prayer-bg-tile').forEach(t => t.onclick = () => {
-    prayerBackground = t.dataset.ref || null;
+    prayerThemeId = t.dataset.id || null;
     box.querySelectorAll('.prayer-bg-tile').forEach(x => x.classList.toggle('on', x === t));
     updatePrayerSchState();
   });
 }
+
+// What the projector needs to wear a saved theme (same as Apply in the Themes tab)
+async function themeDisplayPayload(t) {
+  const ref = t.background_url || '';
+  const motion = isMotionRef(ref);
+  const motionUrl = motion ? await ipcRenderer.invoke('resolve-theme-motion', ref) : null;
+  const glow = window.StudioGlow ? StudioGlow.keyOf(ref) : null;
+  return {
+    background: (motion || glow) ? null : (ref || null),
+    motionUrl, glow,
+    textColor: t.text_color, titleColor: t.title_color, boxColor: t.box_color || '#FFD700',
+    fontSize: t.font_size, overlay: t.overlay_opacity
+  };
+}
+function themeById(id) { return id ? themes.find(t => t.id === id) || null : null; }
 
 function updatePrayerSchState() {
   // Sync hex labels
@@ -8003,7 +8038,7 @@ function updatePrayerSchState() {
         titleColor: titleColorEl?.value || '#ffffff',
         bodyColor:  bodyColorEl?.value  || '#e5e7eb',
         boxColor:   boxColorEl?.value   || '#FFD700',
-        background: prayerBackground || null
+        themeId:    prayerThemeId || null
       }
     };
     enableAddBtn();
@@ -8357,7 +8392,7 @@ function prefillItemTypeContent(item) {
     const textEl  = document.getElementById('prayerSchText');
     if (titleEl) titleEl.value = item.title;
     if (textEl)  textEl.innerHTML = item.content?.text || '';
-    prayerBackground = item.content?.background || null;
+    prayerThemeId = item.content?.themeId || null;
     renderPrayerBgPicker();
     const mode = item.content?.mode || 'combined';
     setPrayerMode(mode);
