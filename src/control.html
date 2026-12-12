@@ -138,6 +138,78 @@
   grid-template-columns: 220px 1fr 480px;
   background: #0f0f1e;
 }
+    /* ── Bible tab, laid out like the 2027 mockup: books | PROGRAM (projector) | verses ── */
+    #bibleContent { grid-template-columns: 210px minmax(0, 1fr) 380px; }
+    @media (max-width: 1350px) { #bibleContent { grid-template-columns: 180px minmax(0, 1fr) 320px; } }
+    .bible-stage { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 20px; overflow-y: auto; min-width: 0; min-height: 0; }
+    .bible-topbar { display: flex; gap: 10px; align-items: flex-start; }
+    #bibleContent .quick-search { flex: 1; min-width: 0; padding: 0; background: none; border: 0; }
+    #bibleContent .search-input { height: 42px; padding: 0 16px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); font-size: 14px; box-sizing: border-box; transition: border-color .15s, background .15s; }
+    #bibleContent .search-input:focus { border-color: rgba(167,139,250,0.6); background: rgba(255,255,255,0.09); }
+    #bibleContent .search-input::placeholder { color: #a6a0cc; }
+    #bibleContent .translation-select { height: 42px; max-width: 190px; padding: 0 12px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); font-size: 13px; }
+    .bible-program-head { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-top: 2px; }
+    .bible-program-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; flex-shrink: 0; }
+    .bible-program-dot.on { background: #ff4d6d; animation: bible-ring 1.6s ease-out infinite; }
+    @keyframes bible-ring { 0% { box-shadow: 0 0 0 0 rgba(255,77,109,0.6); } 100% { box-shadow: 0 0 0 10px rgba(255,77,109,0); } }
+    .bible-program-label { font-weight: 700; letter-spacing: 2px; color: #f4f2ff; }
+    .bible-program-meta { color: #a6a0cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preview-frame { position: relative; }
+    #bibleContent .preview-box {
+      aspect-ratio: 16 / 9; width: 100%; min-height: 0; box-sizing: border-box;
+      padding: 5% 8%; border-radius: 18px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+      background:
+        radial-gradient(120% 90% at 85% 15%, rgba(139,92,246,0.45), transparent 55%),
+        radial-gradient(90% 80% at 10% 100%, rgba(236,72,153,0.28), transparent 60%),
+        linear-gradient(180deg, #120a2e, #07051a);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.55), 0 0 60px rgba(139,92,246,0.22);
+    }
+    #bibleContent .preview-text { font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; font-weight: 500; font-size: clamp(19px, 2vw, 34px); line-height: 1.38; color: #fff; text-shadow: 0 2px 16px rgba(0,0,0,0.6); margin: 0; }
+    #bibleContent .preview-box.long .preview-text { font-size: clamp(15px, 1.35vw, 23px); }
+    #bibleContent .preview-box.xlong .preview-text { font-size: clamp(13px, 1.05vw, 18px); }
+    #bibleContent .preview-ref { margin: 18px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #ede4ff; text-shadow: none; }
+    #bibleContent .preview-empty { color: #8b84b8; font-size: 15px; }
+    .bible-live-badge { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #ff4d6d; color: #fff; font-size: 11px; letter-spacing: 1.5px; box-shadow: 0 4px 16px rgba(255,77,109,0.4); }
+    .bible-live-badge span { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulse 1.2s ease-in-out infinite; }
+    .bible-live-badge.lt { background: #8b5cf6; box-shadow: 0 4px 16px rgba(139,92,246,0.45); }
+    .bible-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px; border-radius: 16px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); }
+    .bible-ctl { height: 38px; padding: 0 14px; border-radius: 10px; border: none; background: rgba(255,255,255,0.06); color: #f4f2ff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s, transform .15s; }
+    .bible-ctl:hover:not(:disabled) { background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+    .bible-ctl:disabled { opacity: 0.4; cursor: not-allowed; }
+    .bible-ctl.icon { width: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .bible-ctl.icon svg { width: 18px; height: 18px; }
+    #bibleContent .bible-show { height: 38px; padding: 0 24px; border-radius: 10px; font-size: 13px; text-transform: none; letter-spacing: 0; }
+    #bibleContent .bible-show:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .bible-ctl-sep { width: 1px; height: 24px; background: rgba(255,255,255,0.1); }
+    .bible-ctl-grow { flex: 1; }
+    .bible-upnext-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 2px; color: #c9c3ec; margin-top: 4px; }
+    .bible-upnext-hint { font-weight: 500; letter-spacing: 0; color: #8b84b8; }
+    .bible-upnext { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .upnext-card { position: relative; aspect-ratio: 16 / 9; border: none; border-radius: 14px; padding: 12px 14px; overflow: hidden; text-align: left; color: #fff; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; transition: transform .25s ease, box-shadow .25s ease; }
+    .upnext-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(167,139,250,0.5); }
+    .upnext-card.v0 { background: radial-gradient(100% 90% at 80% 10%, rgba(139,92,246,0.7), transparent 60%), linear-gradient(160deg, #23124d, #0b0820); }
+    .upnext-card.v1 { background: radial-gradient(100% 90% at 20% 10%, rgba(236,72,153,0.55), transparent 60%), linear-gradient(160deg, #2a0f3a, #0b0820); }
+    .upnext-card.v2 { background: radial-gradient(100% 90% at 80% 90%, rgba(56,189,248,0.45), transparent 60%), linear-gradient(160deg, #0f1c45, #0b0820); }
+    .upnext-text { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: 14px; line-height: 1.35; color: #e9e5ff; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 1; min-height: 0; }
+    .upnext-ref { flex-shrink: 0; }
+    .upnext-ref { font-size: 13px; font-weight: 700; }
+    .upnext-ref small { display: block; font-size: 11px; font-weight: 500; color: #d6d1f3; margin-top: 1px; }
+    .upnext-empty { grid-column: 1 / -1; padding: 18px; text-align: center; color: #8b84b8; font-size: 13px; border: 1px dashed rgba(255,255,255,0.12); border-radius: 14px; }
+    #bibleContent .verses-header { flex-wrap: wrap; gap: 8px; }
+    #bibleContent .verses-tools { display: flex; gap: 6px; }
+    #bibleContent .chapter-title { min-width: 0; }
+    #bibleContent .verse-item { display: block; }
+    #bibleContent .verse-num { margin-bottom: 4px; }
+    @media (max-width: 1350px) {
+      .bible-upnext-hint { display: none; }
+      .bible-stage { padding: 14px 16px 18px; }
+      .bible-controls { gap: 6px; padding: 6px; }
+      .bible-ctl { padding: 0 10px; font-size: 12.5px; }
+      .bible-ctl.icon { width: 34px; }
+      #bibleContent .bible-show { padding: 0 16px; }
+      .bible-ctl-sep { display: none; }
+    }
     /* Songs tab header: title on its own line, buttons wrap underneath */
     #songsContent .songs-header { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
     #songsContent .songs-header-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -1158,21 +1230,26 @@
 </div>
 <div id="tourLayer"></div>
 
-    <div class="content-area">
+    <div class="content-area" id="bibleContent">
       <div class="books-panel">
         <div class="panel-header" style="display:flex;align-items:center;justify-content:space-between;">📚 Books<span class="tab-help-btn" onclick="startTabTour('bible')" title="How this tab works">?</span></div>
         <div class="books-list" id="booksList"></div>
       </div>
 
-      <div class="verses-panel">
-        <div class="verses-header">
-          <div class="chapter-nav">
-            <button class="nav-btn" onclick="prevChapter()" id="prevBtn" disabled>◀</button>
-            <div class="chapter-title" id="chapterTitle">Select a book</div>
-            <button class="nav-btn" onclick="nextChapter()" id="nextBtn" disabled>▶</button>
+      <!-- Middle: what the projector shows (the 2027 mockup's PROGRAM column) -->
+      <section class="bible-stage" aria-label="Projector">
+        <div class="bible-topbar">
+          <div class="quick-search">
+            <input
+              type="text"
+              class="search-input"
+              placeholder="🔍  jn 3:16 · psalm 23 · david and goliath..."
+              id="searchInput"
+              oninput="debouncedQuickSearch()"
+              onkeydown="if(event.key==='Enter'){ clearTimeout(_searchTimer); quickSearch(); }"
+            />
+            <div id="searchFeedback" style="display:none; margin: 6px 0 2px 2px; font-size: 12px; color: #a78bfa;"></div>
           </div>
-          <button id="groupByLengthBtn" onclick="toggleGroupByLength()" style="background:rgba(45,45,74,0.6);border:1px solid rgba(167,139,250,0.3);color:#9ca3af;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap;">Sort: Order</button>
-          <button id="multiSelectBtn" onclick="toggleMultiSelect()" title="Select 2+ verses to display together" style="background:rgba(45,45,74,0.6);border:1px solid rgba(167,139,250,0.3);color:#9ca3af;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap;">☐ Multi-select</button>
           <select class="translation-select" id="translation" onchange="reloadChapter()">
             <optgroup label="Public Domain (Free)">
               <option value="kjv">KJV</option>
@@ -1202,44 +1279,57 @@
           </select>
         </div>
 
-        <div class="quick-search">
-          <input
-            type="text"
-            class="search-input"
-            placeholder="🔍  jn 3:16 · psalm 23 · david and goliath..."
-            id="searchInput"
-            oninput="debouncedQuickSearch()"
-            onkeydown="if(event.key==='Enter'){ clearTimeout(_searchTimer); quickSearch(); }"
-          />
-          <div id="searchFeedback" style="display:none; margin: 6px 0 2px 2px; font-size: 12px; color: #a78bfa;"></div>
+        <div class="bible-program-head">
+          <span class="bible-program-dot" id="bibleProgramDot"></span>
+          <span class="bible-program-label">PROGRAM</span>
+          <span class="bible-program-meta" id="bibleProgramMeta">Main screen</span>
+        </div>
+
+        <div class="preview-frame">
+          <div class="preview-box" id="preview">
+            <div class="preview-empty">Click a verse to preview</div>
+          </div>
+          <div class="bible-live-badge" id="bibleLiveBadge" hidden><span></span><b>LIVE</b></div>
+        </div>
+
+        <div class="bible-controls">
+          <button class="bible-ctl icon" onclick="stepVerse(-1)" title="Previous verse (↑)" aria-label="Previous verse"><i data-lucide="chevron-left"></i></button>
+          <button class="bible-ctl icon" onclick="stepVerse(1)" title="Next verse (↓)" aria-label="Next verse"><i data-lucide="chevron-right"></i></button>
+          <span class="bible-ctl-sep"></span>
+          <button class="btn btn-display bible-show" onclick="displayVerse()" id="displayBtn" disabled title="Put the selected verse on screen">Show</button>
+          <button class="bible-ctl" onclick="displayVerseAsLowerThird()" id="verseLowerThirdBtn" disabled title="Show as a lower-third banner instead of full screen — for compositing over a chroma key feed">Lower third</button>
+          <span class="bible-ctl-grow"></span>
+          <button class="bible-ctl" onclick="clearScreen()" title="Take the text off the screen">Clear</button>
+          <button class="bible-ctl" onclick="blackScreen()" title="Turn the screen black">Black</button>
+          <button class="bible-ctl" onclick="showLogoNow()" title="Show your logo (Ctrl+L)">Logo</button>
+          <button class="bible-ctl icon" onclick="copyText()" id="copyBtn" disabled title="Copy the verse text" aria-label="Copy the verse text"><i data-lucide="copy"></i></button>
+        </div>
+
+        <div class="bible-upnext-head">
+          <span>UP NEXT</span>
+          <span class="bible-upnext-hint">Tap a card to put it on screen</span>
+        </div>
+        <div class="bible-upnext" id="bibleUpNext"></div>
+      </section>
+
+      <!-- Right: the chapter's verses -->
+      <div class="verses-panel">
+        <div class="verses-header">
+          <div class="chapter-nav">
+            <button class="nav-btn" onclick="prevChapter()" id="prevBtn" disabled>◀</button>
+            <div class="chapter-title" id="chapterTitle">Select a book</div>
+            <button class="nav-btn" onclick="nextChapter()" id="nextBtn" disabled>▶</button>
+          </div>
+          <div class="verses-tools">
+            <button id="groupByLengthBtn" onclick="toggleGroupByLength()" style="background:rgba(45,45,74,0.6);border:1px solid rgba(167,139,250,0.3);color:#9ca3af;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap;">Sort: Order</button>
+            <button id="multiSelectBtn" onclick="toggleMultiSelect()" title="Select 2+ verses to display together" style="background:rgba(45,45,74,0.6);border:1px solid rgba(167,139,250,0.3);color:#9ca3af;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap;">☐ Multi-select</button>
+          </div>
         </div>
 
         <div class="verses-container" id="versesContainer">
           <div style="text-align: center; padding: 40px; color: #6b7280;">
             Select a book to start browsing
           </div>
-        </div>
-      </div>
-
-      <div class="preview-panel">
-        <div class="preview-label">🖥️ Preview</div>
-        <div class="preview-box" id="preview">
-          <div class="preview-empty">Click a verse to preview</div>
-        </div>
-
-        <div class="action-btns">
-          <button class="btn btn-display" onclick="displayVerse()" id="displayBtn" disabled>
-            🚀 Display on Screen
-          </button>
-          <button class="btn btn-secondary" onclick="displayVerseAsLowerThird()" id="verseLowerThirdBtn" disabled title="Show as a lower-third banner instead of full screen — for compositing over a chroma key feed">
-            🎬 Lower Third
-          </button>
-          <button class="btn btn-secondary" onclick="clearScreen()">
-            🧹 Clear Screen
-          </button>
-          <button class="btn btn-secondary" onclick="copyText()" id="copyBtn" disabled>
-            📋 Copy Text
-          </button>
         </div>
       </div>
     </div>
@@ -2745,6 +2835,7 @@
         btn.textContent = '■ END LIVE';
         btn.style.background = '#374151';
         btn.classList.add('is-live');
+        updateBibleProgram();
       }
     } else {
       await ipcRenderer.invoke('end-live');
@@ -2752,6 +2843,7 @@
       btn.textContent = '● GO LIVE';
       btn.style.background = 'linear-gradient(135deg, #ec4899, #a78bfa)';
       btn.classList.remove('is-live');
+      updateBibleProgram();
     }
   }
 
@@ -2860,6 +2952,8 @@
       return;
     }
     const verses = indices.map(i => allVerses[i]);
+    document.getElementById('preview').classList.remove('long');
+    document.getElementById('preview').classList.add('xlong');
     document.getElementById('preview').innerHTML = verses.map(v => `
       <div class="preview-ref">${v.ref}</div>
       <div class="preview-text">${v.text.trim()}</div>
@@ -2912,6 +3006,8 @@
     });
 
     console.log('✅ Bible loaded with', BOOKS.length, 'books');
+    updateBibleProgram();
+    renderUpNext();
     
     // Test scrolling setup
     setTimeout(() => {
@@ -2970,6 +3066,7 @@
     document.getElementById('versesContainer').innerHTML = '<div style="text-align:center;padding:30px;color:#06b6d4;">⏳ Loading...</div>';
     
     // Update preview
+    document.getElementById('preview').classList.remove('long', 'xlong');
     document.getElementById('preview').innerHTML = '<div class="preview-empty">Click a verse to preview</div>';
     document.getElementById('displayBtn').disabled = true;
     document.getElementById('verseLowerThirdBtn').disabled = true;
@@ -3030,6 +3127,7 @@
   }
 
   function renderVerses() {
+    renderUpNext();
     const container = document.getElementById('versesContainer');
     container.innerHTML = '';
 
@@ -3101,13 +3199,7 @@
     renderVerses();
 
     const v = allVerses[i];
-    document.getElementById('preview').innerHTML = _lowerThirdActive
-      ? lowerThirdPreviewHtml(v.text.trim(), v.ref)
-      : `
-      <div class="preview-ref">${v.ref}</div>
-      <div class="preview-text">${v.text.trim()}</div>
-      <div class="preview-trans">(${v.trans})</div>
-    `;
+    setBiblePreview(v);
     document.getElementById('displayBtn').disabled = false;
     document.getElementById('verseLowerThirdBtn').disabled = false;
     document.getElementById('copyBtn').disabled = false;
@@ -3118,9 +3210,105 @@
     // Third explicitly exits it.
     if (_lowerThirdActive) {
       showAsLowerThird(v.text, v.ref, '');
+      setBibleOnScreen('lower-third');
     } else {
       ipcRenderer.send('display-verse', { reference: v.ref, text: v.text, translation: v.trans });
+      setBibleOnScreen('verse');
     }
+    // keep the selected card in view when stepping with the arrows / Up next
+    const sel = document.querySelector('#versesContainer .verse-item.selected');
+    if (sel) sel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  // The projector preview, laid out like the screen: verse text, then "JOHN 3:16 · KJV" under it
+  function setBiblePreview(v) {
+    const box = document.getElementById('preview');
+    const text = v.text.trim();
+    box.classList.toggle('long', !_lowerThirdActive && text.length > 260 && text.length <= 480);
+    box.classList.toggle('xlong', !_lowerThirdActive && text.length > 480);
+    if (_lowerThirdActive) { box.innerHTML = lowerThirdPreviewHtml(text, v.ref); return; }
+    box.innerHTML = '';
+    const t = document.createElement('div'); t.className = 'preview-text'; t.textContent = text;
+    const r = document.createElement('div'); r.className = 'preview-ref'; r.textContent = `${v.ref} · ${v.trans}`;
+    box.append(t, r);
+  }
+
+  // What the Bible tab last put on the projector: 'verse' | 'lower-third' | null (cleared / black / logo)
+  let bibleOnScreen = null;
+  function setBibleOnScreen(kind) {
+    bibleOnScreen = kind;
+    updateBibleProgram();
+  }
+  function updateBibleProgram() {
+    const badge = document.getElementById('bibleLiveBadge');
+    const dot = document.getElementById('bibleProgramDot');
+    const meta = document.getElementById('bibleProgramMeta');
+    if (!badge) return;
+    badge.hidden = !bibleOnScreen;
+    badge.classList.toggle('lt', bibleOnScreen === 'lower-third');
+    badge.querySelector('b').textContent = bibleOnScreen === 'lower-third' ? 'LOWER THIRD' : 'LIVE';
+    dot.classList.toggle('on', isLive);
+    meta.textContent = isLive ? 'Main screen · on air' : 'Main screen · press Go Live to open the projector';
+  }
+
+  // Up next: the three verses after the selected one, as cards. Tapping one shows it.
+  function renderUpNext() {
+    const wrap = document.getElementById('bibleUpNext');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    const start = multiSelectMode ? -1 : (selectedVerse ?? -1);
+    const next = allVerses.slice(start + 1, start + 4);
+    if (!next.length) {
+      const empty = document.createElement('div');
+      empty.className = 'upnext-empty';
+      empty.textContent = !allVerses.length
+        ? 'Pick a book, or search for a verse above.'
+        : (currentBook && currentChapter < currentBook.ch ? `End of ${currentBook.name} ${currentChapter}. ▶ above the verses goes to chapter ${currentChapter + 1}.` : 'End of the chapter.');
+      wrap.appendChild(empty);
+      return;
+    }
+    next.forEach((v, k) => {
+      const i = start + 1 + k;
+      const card = document.createElement('button');
+      card.className = `upnext-card v${k}`;
+      const t = document.createElement('div'); t.className = 'upnext-text'; t.textContent = v.text.trim();
+      const r = document.createElement('div'); r.className = 'upnext-ref'; r.textContent = v.ref;
+      const s = document.createElement('small'); s.textContent = `Scripture · ${v.trans}`; r.appendChild(s);
+      card.append(t, r);
+      card.onclick = () => { if (i >= displayedCount) displayedCount = i + 1; selectVerse(i); };
+      wrap.appendChild(card);
+    });
+  }
+
+  // ‹ › in the control bar: previous / next verse in the chapter, shown straight away
+  function stepVerse(delta) {
+    if (multiSelectMode || !allVerses.length) return;
+    const target = selectedVerse === null ? (delta > 0 ? 0 : allVerses.length - 1) : selectedVerse + delta;
+    if (target < 0 || target >= allVerses.length) return;
+    if (target >= displayedCount) displayedCount = target + 1;
+    selectVerse(target);
+  }
+
+  // Plain black screen: the background overlay with a black picture, so it covers everything
+  const BLACK_SCREEN = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'><rect width='16' height='9' fill='black'/></svg>");
+  function blackScreen() {
+    ipcRenderer.send('display-background', BLACK_SCREEN);
+    setBibleOnScreen(null);
+  }
+
+  async function showLogoNow() {
+    if (!logoBackground) {
+      try {
+        const r = await ipcRenderer.invoke('get-backgrounds');
+        if (r.success) logoBackground = (r.backgrounds || []).find((b) => b.is_logo) || null;
+      } catch (_) {}
+    }
+    if (!logoBackground || !logoBackground.image_url) {
+      alert('No logo yet. In the Backgrounds tab, pick a picture and press "Set as Logo".');
+      return;
+    }
+    ipcRenderer.send('display-background', logoBackground.image_url);
+    setBibleOnScreen(null);
   }
 
   function displayVerse() {
@@ -3134,12 +3322,15 @@
         verses: verses.map(v => ({ reference: v.ref, text: v.text, translation: v.trans })),
         translation: verses[0].trans
       });
+      setBibleOnScreen('verse');
       return;
     }
     if (selectedVerse === null) return;
     const v = allVerses[selectedVerse];
     console.log('📺 Displaying:', v.ref);
+    setBiblePreview(v);
     sendVerseWithSecond({ reference: v.ref, text: v.text, translation: v.trans }, liveTranslation());
+    setBibleOnScreen('verse');
   }
 
   // Reuses the same lower-third overlay built for AI Sermon Notes' key
@@ -3147,13 +3338,16 @@
   function displayVerseAsLowerThird() {
     if (multiSelectMode || selectedVerse === null) return;
     const v = allVerses[selectedVerse];
+    document.getElementById('preview').classList.remove('long', 'xlong');
     document.getElementById('preview').innerHTML = lowerThirdPreviewHtml(v.text.trim(), v.ref);
     showAsLowerThird(v.text, v.ref, '');
+    setBibleOnScreen('lower-third');
   }
 
   function clearScreen() {
     console.log('🧹 Clearing screen');
     ipcRenderer.send('clear-screen');
+    setBibleOnScreen(null);
   }
 
   function copyText() {
