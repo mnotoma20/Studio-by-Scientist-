@@ -8502,6 +8502,7 @@ function fillTranslationSelects() {
     sel.querySelectorAll('[data-imported]').forEach((el) => el.remove());
     // An imported ESV/NLT replaces the online-only entry, so the version isn't listed twice
     for (const opt of sel.options) opt.hidden = isImportedBible(opt.value);
+    for (const g of sel.querySelectorAll('optgroup')) g.hidden = ![...g.children].some((o) => !o.hidden);
     if (importedBibles.length) {
       const group = document.createElement('optgroup');
       group.label = 'Your Bibles (works offline)';
