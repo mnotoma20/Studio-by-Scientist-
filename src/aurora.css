@@ -478,3 +478,26 @@ html.aurora #recentDetectionsList > div:hover { transform: translateY(-2px); }
 html.aurora #liveModeContent div:has(> #audioDeviceSelect) { flex-wrap: wrap; row-gap: 10px !important; }
 html.aurora #audioDeviceSelect { flex: 1 1 160px !important; min-width: 0; }
 html.aurora #audioDiagnostics:empty { display: none; }
+
+/* ── Picture folders (Backgrounds tab) and Settings rows for picture folders / Bibles ── */
+html.aurora .folder-pics-head { border-top-color: var(--au-line); }
+html.aurora .folder-pics-title { color: var(--au-text); letter-spacing: 0.01em; }
+html.aurora .folder-pics-sub,
+html.aurora .picfolder-path,
+html.aurora .bible-row-meta { color: var(--au-muted); }
+html.aurora .folder-pics-btn,
+html.aurora .folder-pics-more,
+html.aurora .folder-pics-empty button { background: var(--au-glass); border-color: var(--au-line); color: var(--au-text); }
+html.aurora .folder-pics-btn:hover,
+html.aurora .folder-pics-more:hover,
+html.aurora .folder-pics-empty button:hover { background: var(--au-glass-hi); border-color: var(--au-line-hi); }
+html.aurora .folder-pic { background: var(--au-glass); border-color: var(--au-line); transition: border-color .15s, box-shadow .15s, transform .15s; }
+html.aurora .folder-pic:hover { border-color: rgba(167, 139, 250, 0.45); transform: translateY(-1px); }
+html.aurora .folder-pic.selected { border-color: var(--au-lilac); box-shadow: var(--au-glow); }
+html.aurora .folder-pics-empty { border-color: var(--au-line); color: var(--au-muted); background: var(--au-glass); }
+html.aurora .picfolder-row,
+html.aurora .bible-row { background: var(--au-glass); border-color: var(--au-line); }
+html.aurora .picfolder-row:hover,
+html.aurora .bible-row:hover { border-color: rgba(167, 139, 250, 0.35); }
+html.aurora .bible-row-name:hover,
+html.aurora .bible-row-name:focus { background: var(--au-glass-hi); border-color: var(--au-line-hi); }
