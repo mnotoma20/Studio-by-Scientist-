@@ -171,6 +171,7 @@
     #bibleContent .preview-ref { margin: 18px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #ede4ff; text-shadow: none; }
     #bibleContent .preview-empty { color: #8b84b8; font-size: 15px; }
     .bible-live-badge { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #ff4d6d; color: #fff; font-size: 11px; letter-spacing: 1.5px; box-shadow: 0 4px 16px rgba(255,77,109,0.4); }
+    .bible-live-badge[hidden] { display: none; }   /* display:flex above would otherwise beat the hidden attribute */
     .bible-live-badge span { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulse 1.2s ease-in-out infinite; }
     .bible-live-badge.lt { background: #8b5cf6; box-shadow: 0 4px 16px rgba(139,92,246,0.45); }
     .bible-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px; border-radius: 16px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); }
@@ -565,95 +566,93 @@
     ::-webkit-scrollbar-thumb:active {
       background: #ec4899;
     }
-/* Songs Content Area Styling */
-/* A real three-column grid whose columns shrink with the window, so nothing crowds or runs off the edge */
+/* Songs tab, laid out like the 2027 mockup: songs | PROGRAM (projector + sections) | song details */
 #songsContent {
   display: none;
-  gap: 16px;
-  padding: 16px;
-  position: fixed;
-  top: 70px;
-  left: 220px;
-  right: 0;
-  bottom: 0;
+  position: fixed; top: 70px; left: 220px; right: 0; bottom: 0;
   box-sizing: border-box;
-  grid-template-columns: minmax(190px, 260px) minmax(0, 1fr) minmax(300px, 460px);
+  grid-template-columns: 250px minmax(0, 1fr) 300px;
 }
-
-#songsContent .books-panel,
-#songsContent .verses-panel,
-#songsContent .preview-panel {
-  min-width: 0;
-  min-height: 0;
-  box-sizing: border-box;
-  border-radius: 12px;
-  padding: 16px;
-  overflow-y: auto;
-}
-
-#songsContent .books-panel {
-  background: rgba(26, 26, 46, 0.6);
-  border: 2px solid rgba(167, 139, 250, 0.2);
-}
-
-#songsContent .verses-panel {
-  background: rgba(26, 26, 46, 0.6);
-  border: 2px solid rgba(167, 139, 250, 0.2);
-}
-
-#songsContent .preview-panel {
-  background: rgba(26, 26, 46, 0.9);
-  border: 2px solid rgba(167, 139, 250, 0.5);
-  display: flex;
-  flex-direction: column;
-}
-
-/* Smaller laptops / a minimised window: tighter columns, then the preview drops under the lyrics */
-@media (max-width: 1250px) {
-  #songsContent { gap: 12px; padding: 12px; grid-template-columns: minmax(170px, 210px) minmax(0, 1fr) minmax(260px, 340px); }
-  #songsContent .books-panel, #songsContent .verses-panel, #songsContent .preview-panel { padding: 12px; }
-}
-@media (max-width: 1000px) {
-  #songsContent { grid-template-columns: 180px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 48%); }
-  #songsContent .books-panel { grid-row: 1 / span 2; }
-  #songsContent .preview-panel { grid-column: 2; gap: 8px; }
-  #songsContent #lyricsPreview { min-height: 90px; }
-  #songsContent .preview-label { display: none; }
-}
-
-#lyricsPreview {
-  flex: 1;
-  min-height: 220px;
-  max-height: 750px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  background: rgba(26, 26, 46, 0.6);
-  border-radius: 8px;
-  border: 2px solid rgba(167, 139, 250, 0.2);
-}
-
-#lyricsPreview > div {
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-}
+#songsContent .books-panel { min-width: 0; min-height: 0; box-sizing: border-box; padding: 16px; overflow-y: auto; }
 #songsContent .panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 16px;
-  font-weight: 700;
-  margin-bottom: 15px;
-  padding: 0 0 12px 0;
-  color: #a78bfa;
-  background: transparent;
-  border-bottom: 1px solid rgba(167,139,250,0.2);
-  text-transform: none;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 16px; font-weight: 700; margin-bottom: 4px; padding: 0 0 12px 0;
+  color: #a78bfa; background: transparent; border-bottom: 1px solid rgba(167,139,250,0.2); text-transform: none;
 }
+#songsContent .search-input { height: 40px; padding: 0 14px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); font-size: 14px; }
+#songsContent .search-input:focus { border-color: rgba(167,139,250,0.6); background: rgba(255,255,255,0.09); }
+#songsContent .books-list { display: flex; flex-direction: column; gap: 4px; }
+.song-row { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1px solid transparent; cursor: pointer; transition: background .18s, transform .18s, border-color .18s; }
+.song-row:hover { background: rgba(255,255,255,0.05); transform: translateX(2px); }
+.song-row.selected { border-color: rgba(167,139,250,0.55); background: linear-gradient(135deg, rgba(139,92,246,0.24), rgba(236,72,153,0.14)); box-shadow: 0 0 28px rgba(139,92,246,0.3); }
+.song-row-title { font-size: 14px; font-weight: 600; color: #f4f2ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.song-row-author { font-size: 12px; color: #a6a0cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-#songsContent .books-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.song-stage { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 20px; overflow-y: auto; min-width: 0; min-height: 0; }
+#songsContent .preview-box {
+  aspect-ratio: 16 / 9; width: 100%; box-sizing: border-box; padding: 5% 8%; border-radius: 18px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  border: 1px solid rgba(255,255,255,0.1);
+  background:
+    radial-gradient(100% 90% at 80% 10%, rgba(139,92,246,0.6), transparent 60%),
+    radial-gradient(90% 80% at 10% 100%, rgba(236,72,153,0.3), transparent 60%),
+    linear-gradient(160deg, #23124d, #0b0820);
+  box-shadow: 0 30px 80px rgba(0,0,0,0.55), 0 0 60px rgba(139,92,246,0.22);
+}
+.song-preview-text { font-weight: 700; font-size: clamp(17px, 1.9vw, 32px); line-height: 1.38; color: #fff; white-space: pre-line; overflow-wrap: anywhere; text-shadow: 0 2px 18px rgba(0,0,0,0.55); }
+.song-preview.long .song-preview-text { font-size: clamp(14px, 1.35vw, 23px); }
+.song-preview.xlong .song-preview-text { font-size: clamp(12px, 1.05vw, 18px); }
+#songsContent .preview-empty { color: #8b84b8; font-size: 15px; }
+#songsContent .bible-show { height: 38px; padding: 0 24px; border-radius: 10px; font-size: 13px; text-transform: none; letter-spacing: 0; }
+#songsContent .bible-show:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+.song-size { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #a6a0cc; }
+#songsContent .bible-controls { flex-wrap: nowrap; }
+#songsContent .bible-ctl { padding: 0 11px; }
+.song-size input { width: 52px; height: 34px; padding: 0 8px; border-radius: 9px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-size: 13px; box-sizing: border-box; }
+.song-size span { min-width: 30px; color: #c4b5fd; font-weight: 700; }
+@media (max-width: 1600px) { .song-size span { display: none; } #songsContent .bible-ctl-sep { display: none; } }
+
+.song-sections-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 2px; color: #c9c3ec; margin-top: 4px; }
+.song-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.section-card { display: flex; flex-direction: column; gap: 6px; min-height: 96px; padding: 10px 12px; box-sizing: border-box; border-radius: 14px; text-align: left; color: #f4f2ff; cursor: pointer; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.035); transition: transform .25s ease, box-shadow .25s ease, border-color .2s; font: inherit; }
+.section-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(167,139,250,0.5); }
+.section-card.selected { border-color: rgba(167,139,250,0.65); background: linear-gradient(135deg, rgba(139,92,246,0.26), rgba(236,72,153,0.14)); box-shadow: 0 0 30px rgba(139,92,246,0.32); }
+.section-card.on-air { border-color: rgba(255,77,109,0.7); }
+.section-card-top { display: flex; align-items: center; gap: 8px; width: 100%; }
+.section-card-type { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #c4b5fd; }
+.section-card-type.chorus { color: #f9a8d4; }
+.section-card-type.bridge { color: #7dd3fc; }
+.section-card-num { margin-left: auto; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 10px; color: #a6a0cc; }
+.section-card-live { font-size: 9px; font-weight: 800; letter-spacing: 1px; color: #fff; background: #ff4d6d; border-radius: 999px; padding: 2px 6px; }
+.section-card-text { font-size: 12.5px; line-height: 1.45; color: #d6d1f3; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.song-details { min-width: 0; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 16px; border-left: 1px solid rgba(255,255,255,0.07); }
+.song-details-empty { color: #8b84b8; font-size: 13px; padding-top: 8px; }
+.sd-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #a6a0cc; text-transform: uppercase; }
+.sd-title { margin: 6px 0 0; font-size: 22px; font-weight: 700; line-height: 1.2; color: #fff; overflow-wrap: anywhere; }
+.sd-author { font-size: 13px; color: #c9c3ec; margin-top: 4px; }
+.sd-actions { display: flex; gap: 8px; }
+.sd-btn { flex: 1; height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #f4f2ff; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, transform .15s; }
+.sd-btn:hover { background: rgba(255,255,255,0.1); transform: translateY(-1px); }
+.sd-btn.danger { color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+.sd-btn.danger.armed { background: rgba(239,68,68,0.85); color: #fff; }
+.sd-flow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sd-chip { height: 28px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0 9px; box-sizing: border-box; border-radius: 8px; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; background: rgba(255,255,255,0.05); color: #c9c3ec; border: 1px solid rgba(255,255,255,0.09); cursor: pointer; }
+.sd-chip.on { background: linear-gradient(135deg, #8b5cf6, #ec4899); color: #fff; border-color: transparent; }
+.sd-note { padding: 14px; border-radius: 14px; background: rgba(5,3,20,0.45); border: 1px solid rgba(255,255,255,0.07); font-size: 13px; line-height: 1.55; color: #e9e5ff; }
+.sd-next { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); background: linear-gradient(135deg, rgba(236,72,153,0.16), rgba(139,92,246,0.1)); color: #f4f2ff; cursor: pointer; text-align: left; font: inherit; width: 100%; }
+.sd-next:hover { box-shadow: 0 0 0 1px rgba(167,139,250,0.5); }
+.sd-next b { display: block; font-size: 14px; }
+.sd-next small { display: block; font-size: 12px; color: #c9c3ec; margin-top: 2px; }
+#songEditor .song-edit-form { padding: 4px 0; }
+
+@media (max-width: 1350px) {
+  #songsContent { grid-template-columns: 210px minmax(0, 1fr) 250px; }
+  .song-stage { padding: 14px 16px 18px; }
+}
+@media (max-width: 1100px) {
+  #songsContent { grid-template-columns: 200px minmax(0, 1fr); }
+  .song-details { display: none; }
 }
 
 /* Themes Content Area */
@@ -1347,9 +1346,9 @@
         <button class="nav-btn" onclick="createNewSong()">+ New</button>
         </div>
     </div>
-    <input type="text" class="search-input" placeholder="🔍 Search songs..." style="margin: 10px; width: calc(100% - 20px);">
-    <div style="display:flex; align-items:center; gap:10px; margin: 0 10px 10px;">
-      <div style="font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; flex: 1;">Show Song Name &amp; Author</div>
+    <input type="text" class="search-input" id="songSearch" placeholder="🔍 Search songs..." oninput="renderSongsList()" style="margin: 10px 0; width: 100%; box-sizing: border-box;">
+    <div style="display:flex; align-items:center; gap:10px; margin: 0 0 10px;">
+      <div style="font-size: 11px; font-weight: 700; color: #8b84b8; text-transform: uppercase; letter-spacing: 0.5px; flex: 1;">Show song name &amp; author</div>
       <div class="song-title-toggle" onclick="toggleSongTitle()" style="
         width: 44px; height: 24px; background: #a78bfa; border-radius: 12px; cursor: pointer; position: relative; transition: background 0.2s; flex-shrink: 0;">
         <div class="song-title-toggle-knob" style="position: absolute; top: 3px; left: 23px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: left 0.2s;"></div>
@@ -1358,46 +1357,46 @@
     <div class="books-list" id="songsList"></div>
   </div>
 
-  <div class="verses-panel">
-    <div id="songEditor" style="padding: 20px;">
-      <div style="text-align: center; padding: 40px; color: #6b7280;">
-        Select a song or create a new one
+  <!-- Middle: what the projector shows, the controls, and the song's sections (2027 mockup) -->
+  <section class="song-stage" aria-label="Projector">
+    <div class="bible-program-head">
+      <span class="bible-program-dot" id="songProgramDot"></span>
+      <span class="bible-program-label">PROGRAM</span>
+      <span class="bible-program-meta" id="songProgramMeta">Pick a song</span>
+    </div>
+
+    <div class="preview-frame">
+      <div class="preview-box song-preview" id="lyricsPreview">
+        <div class="preview-empty">Pick a song, then tap a section</div>
       </div>
-    </div>
-  </div>
-
-  <div class="preview-panel">
-    <div class="preview-label">🖥️ Preview</div>
-    <div class="preview-box" id="lyricsPreview">
-      <div class="preview-empty">Click a section to preview</div>
-    </div>
-    <!-- 👇 ADD FONT SIZE CONTROL HERE 👇 -->
-    <div style="padding: 15px 0; display: flex; align-items: center; gap: 10px;">
-      <div style="font-size: 13px; font-weight: 600; color: #9ca3af; flex: 1;">LYRICS SIZE</div>
-      <input
-        type="number"
-        id="lyricsFontSize"
-        min="16"
-        max="300"
-        value="48"
-        oninput="updateLyricsPreviewSize(this.value)"
-        style="width: 80px; padding: 6px 10px; background: rgba(26,26,46,0.9); border: 1px solid rgba(167,139,250,0.4); border-radius: 8px; color: #fff; font-size: 18px; font-weight: 700; text-align: center; outline: none;"
-      >
-      <div id="lyricsFontSizeValue" style="font-size: 12px; font-weight: 700; color: #a78bfa; min-width: 40px;">48px</div>
+      <div class="bible-live-badge" id="songLiveBadge" hidden><span></span><b>LIVE</b></div>
     </div>
 
-    <div class="action-btns">
-      <button class="btn btn-display" onclick="displayLyrics()">
-        🚀 Display Lyrics
-      </button>
-      <button class="btn btn-secondary" onclick="displaySongAsLowerThird()" title="Show as a lower-third banner instead of full screen — for compositing over a chroma key feed">
-        🎬 Lower Third
-      </button>
-      <button class="btn btn-secondary" onclick="clearScreen()">
-        🧹 Clear Screen
-      </button>
+    <div class="bible-controls">
+      <button class="bible-ctl icon" onclick="stepSection(-1)" title="Previous section (←)" aria-label="Previous section"><i data-lucide="chevron-left"></i></button>
+      <button class="bible-ctl icon" onclick="stepSection(1)" title="Next section (→)" aria-label="Next section"><i data-lucide="chevron-right"></i></button>
+      <span class="bible-ctl-sep"></span>
+      <button class="btn btn-display bible-show" onclick="displayLyrics()" id="songShowBtn" disabled title="Put this section on screen (Enter)">Show</button>
+      <button class="bible-ctl" onclick="displaySongAsLowerThird()" id="songLowerThirdBtn" disabled title="Show as a lower-third banner instead of full screen — for compositing over a chroma key feed">Lower third</button>
+      <span class="bible-ctl-grow"></span>
+      <label class="song-size" title="Text size on the projector. Leave it alone and the words fill the screen on their own.">Size
+        <input type="number" id="lyricsFontSize" min="16" max="300" value="48" oninput="updateLyricsPreviewSize(this.value)">
+        <span id="lyricsFontSizeValue">Auto</span>
+      </label>
+      <button class="bible-ctl" onclick="clearScreen()" title="Take the text off the screen (Esc)">Clear</button>
+      <button class="bible-ctl" onclick="blackScreen()" title="Turn the screen black">Black</button>
+      <button class="bible-ctl" onclick="showLogoNow()" title="Show your logo (Ctrl+L)">Logo</button>
     </div>
-  </div>
+
+    <div id="songEditor">
+      <div class="upnext-empty">Pick a song on the left, or press + New to type one in.</div>
+    </div>
+  </section>
+
+  <!-- Right: about the song -->
+  <aside class="song-details" id="songDetails" aria-label="Song details">
+    <div class="song-details-empty">Song details show here.</div>
+  </aside>
 </div>
 
 <!-- SLIDES CONTENT AREA -->
@@ -3239,6 +3238,8 @@
   function setBibleOnScreen(kind) {
     bibleOnScreen = kind;
     updateBibleProgram();
+    // the verse, a clear, black or the logo replaced whatever song section was up
+    try { if (songOnScreen) { songOnScreen = null; songOnScreenKey = null; updateSongProgram(); if (currentSong && !editMode) { refreshSectionCards(); renderSongDetails(); } } } catch (_) {}
   }
   function updateBibleProgram() {
     const badge = document.getElementById('bibleLiveBadge');
@@ -3250,6 +3251,7 @@
     badge.querySelector('b').textContent = bibleOnScreen === 'lower-third' ? 'LOWER THIRD' : 'LIVE';
     dot.classList.toggle('on', isLive);
     meta.textContent = isLive ? 'Main screen · on air' : 'Main screen · press Go Live to open the projector';
+    try { updateSongProgram(); } catch (_) {}   // Songs tab shares the on-air state
   }
 
   // Up next: the three verses after the selected one, as cards. Tapping one shows it.
@@ -3914,6 +3916,7 @@ document.addEventListener('keydown', (e) => {
     } else {
       ipcRenderer.send('clear-screen');
     }
+    setBibleOnScreen(null);
     return;
   }
 
@@ -3969,14 +3972,24 @@ document.addEventListener('keydown', (e) => {
   // ESCAPE = Clear screen
   if (e.key === 'Escape') {
     ipcRenderer.send('clear-screen');
+    setBibleOnScreen(null);
     console.log('✅ ESCAPE - Clear screen!');
   }
   
+  // ← → (and ↑ ↓ below) = previous / next section in Songs
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && tabText.includes('Songs')) {
+    e.preventDefault();
+    stepSection(e.key === 'ArrowRight' ? 1 : -1);
+    return;
+  }
+
   // ARROW UP = Navigate up
   if (e.key === 'ArrowUp') {
     e.preventDefault();
     
-    if (tabText.includes('Bible')) {
+    if (tabText.includes('Songs')) {
+      stepSection(-1);
+    } else if (tabText.includes('Bible')) {
       const verses = document.querySelectorAll('.verse-item');
       const selected = document.querySelector('.verse-item.selected');
       const currentIndex = Array.from(verses).indexOf(selected);
@@ -3996,7 +4009,9 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown') {
     e.preventDefault();
     
-    if (tabText.includes('Bible')) {
+    if (tabText.includes('Songs')) {
+      stepSection(1);
+    } else if (tabText.includes('Bible')) {
       const verses = document.querySelectorAll('.verse-item');
       const selected = document.querySelector('.verse-item.selected');
       const currentIndex = Array.from(verses).indexOf(selected);
@@ -4276,21 +4291,23 @@ async function loadSongs() {
 
 function renderSongsList() {
   const list = document.getElementById('songsList');
+  if (!list) return;
   if (songs.length === 0) {
-    list.innerHTML = '<div style="padding: 20px; text-align: center; color: #6b7280;">No songs yet</div>';
+    list.innerHTML = '<div style="padding: 20px; text-align: center; color: #8b84b8;">No songs yet</div>';
     return;
   }
-  
+  const q = ((document.getElementById('songSearch') || {}).value || '').trim().toLowerCase();
+  const shown = q ? songs.filter(s => ((s.title || '') + ' ' + (s.author || '')).toLowerCase().includes(q)) : songs;
   list.innerHTML = '';
-  songs.forEach(song => {
+  if (!shown.length) {
+    list.innerHTML = '<div style="padding: 20px; text-align: center; color: #8b84b8;">No song matches that</div>';
+    return;
+  }
+  shown.forEach(song => {
     const div = document.createElement('div');
-    div.className = 'book-item';
-    div.style.cursor = 'pointer';
+    div.className = 'song-row' + (currentSong && currentSong.id === song.id ? ' selected' : '');
     div.onclick = () => selectSong(song.id);
-    div.innerHTML = `
-      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${song.title}</span>
-      <span style="font-size:11px;color:#6b7280;white-space:nowrap;margin-left:8px;flex-shrink:0;">${song.author || ''}</span>
-    `;
+    div.innerHTML = `<span class="song-row-title">${escHtml(song.title || 'Untitled')}</span><span class="song-row-author">${escHtml(song.author || '')}</span>`;
     list.appendChild(div);
   });
 }
@@ -4298,7 +4315,10 @@ function renderSongsList() {
 function createNewSong() {
   currentSong = { title: '', author: '', sections: [] };
   editMode = true;
+  selectedSection = null;
   renderSongEditor();
+  renderSongDetails();
+  renderSongsList();
 }
 
 function selectSong(id) {
@@ -4306,83 +4326,156 @@ function selectSong(id) {
   editMode = false;
   selectedSection = null;
   renderSongViewer();
+  renderSongsList();
 }
 
 // ============================================
 // VIEW MODE - EASYWORSHIP STYLE! 🎯
 // ============================================
 
+// What the Songs tab last put on the projector: 'lyrics' | 'lower-third' | null
+let songOnScreen = null;
+let songOnScreenKey = null;   // "<song id>:<section index>" of the section on screen
+
+function setSongOnScreen(kind) {
+  songOnScreen = kind;
+  songOnScreenKey = kind && currentSong ? `${currentSong.id}:${selectedSection}` : null;
+  if (kind && typeof bibleOnScreen !== 'undefined' && bibleOnScreen) { bibleOnScreen = null; updateBibleProgram(); }
+  updateSongProgram();
+  if (currentSong && !editMode) { refreshSectionCards(); renderSongDetails(); }
+}
+
+function updateSongProgram() {
+  const badge = document.getElementById('songLiveBadge');
+  if (!badge) return;
+  badge.hidden = !songOnScreen;
+  badge.classList.toggle('lt', songOnScreen === 'lower-third');
+  badge.querySelector('b').textContent = songOnScreen === 'lower-third' ? 'LOWER THIRD' : 'LIVE';
+  document.getElementById('songProgramDot').classList.toggle('on', !!isLive);
+  const sec = currentSong && selectedSection !== null && currentSong.sections ? currentSong.sections[selectedSection] : null;
+  const where = isLive ? 'Main screen · on air' : 'Main screen · press Go Live to open the projector';
+  document.getElementById('songProgramMeta').textContent = sec ? `${currentSong.title} · ${sectionLabel(sec, selectedSection)} · ${where}` : where;
+  const has = selectedSection !== null && !!currentSong;
+  document.getElementById('songShowBtn').disabled = !has;
+  document.getElementById('songLowerThirdBtn').disabled = !has;
+}
+
+// "Verse 2", "Chorus" ... numbering each type separately, the way a band talks about a song
+function sectionLabel(section, index) {
+  const type = section.type || 'verse';
+  const name = type.charAt(0).toUpperCase() + type.slice(1);
+  const same = currentSong.sections.filter(s => (s.type || 'verse') === type).length;
+  if (same < 2) return name;
+  const n = currentSong.sections.slice(0, index + 1).filter(s => (s.type || 'verse') === type).length;
+  return `${name} ${n}`;
+}
+function sectionShort(section, index) {
+  const t = section.type || 'verse';
+  const letter = { verse: 'V', chorus: 'C', bridge: 'B', intro: 'In', outro: 'Out' }[t] || t.charAt(0).toUpperCase();
+  const same = currentSong.sections.filter(s => (s.type || 'verse') === t).length;
+  if (same < 2) return letter;
+  return letter + currentSong.sections.slice(0, index + 1).filter(s => (s.type || 'verse') === t).length;
+}
+
 function renderSongViewer() {
   const editor = document.getElementById('songEditor');
   const preview = document.getElementById('lyricsPreview');
-  
   if (!currentSong) return;
-  
+
   editor.innerHTML = `
-    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid rgba(167,139,250,0.2);">
-      <div style="flex: 1 1 200px; min-width: 0;">
-        <h2 style="color: #fff; font-size: clamp(18px, 2.2vw, 24px); line-height: 1.25; margin-bottom: 5px; overflow-wrap: anywhere;">${currentSong.title}</h2>
-        <div style="color: #9ca3af; font-size: 14px;">${currentSong.author || 'Unknown Author'}</div>
-      </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0;">
-        <button onclick="toggleEditMode()" style="padding: 10px 20px; background: rgba(167,139,250,0.3); border: 2px solid rgba(167,139,250,0.5); border-radius: 8px; color: #a78bfa; font-weight: 600; cursor: pointer; font-size: 14px;">✏️ Edit</button>
-        <button onclick="deleteSong()" style="padding: 10px 20px; background: rgba(239,68,68,0.3); border: 2px solid rgba(239,68,68,0.5); border-radius: 8px; color: #ef4444; font-weight: 600; cursor: pointer; font-size: 14px;">🗑️ Delete</button>
-      </div>
+    <div class="song-sections-head">
+      <span>SECTIONS</span>
+      <span class="bible-upnext-hint">Tap one to preview · Enter shows it · ← → step through</span>
     </div>
-    
-    <div style="display: flex; flex-direction: column; gap: 12px;">
-      ${renderSectionCards()}
-    </div>
+    <div class="song-sections" id="songSections">${renderSectionCards()}</div>
   `;
-  
-  // Clear preview
-  preview.innerHTML = '<div class="preview-empty">Click a section to preview</div>';
+  if (selectedSection === null) {
+    preview.classList.remove('long', 'xlong');
+    preview.innerHTML = '<div class="preview-empty">Tap a section to preview it</div>';
+  }
+  renderSongDetails();
+  updateSongProgram();
+}
+
+function refreshSectionCards() {
+  const wrap = document.getElementById('songSections');
+  if (wrap) wrap.innerHTML = renderSectionCards();
 }
 
 function renderSectionCards() {
   if (!currentSong.sections || currentSong.sections.length === 0) {
-    return `
-      <div style="text-align: center; padding: 60px 20px; background: rgba(45,45,74,0.3); border-radius: 12px; border: 2px dashed rgba(167,139,250,0.3);">
-        <div style="font-size: 48px; margin-bottom: 15px; opacity: 0.5;">🎵</div>
-        <div style="color: #9ca3af; font-size: 16px; margin-bottom: 10px;">No sections yet</div>
-        <div style="color: #6b7280; font-size: 14px;">Click "Edit" to add sections</div>
-      </div>
-    `;
+    return `<div class="upnext-empty">This song has no sections yet. Press Edit on the right to add the words.</div>`;
   }
-  
   return currentSong.sections.map((section, index) => {
-    const icon = {
-      verse: '📝',
-      chorus: '🎵',
-      bridge: '🌉',
-      intro: '🎬',
-      outro: '🎭'
-    }[section.type] || '📝';
-    
-    const typeLabel = section.type.charAt(0).toUpperCase() + section.type.slice(1);
-    const lyricsPreview = section.lyrics ? section.lyrics.split('\n').slice(0, 2).join('\n') : 'No lyrics';
+    const type = section.type || 'verse';
     const isSelected = selectedSection === index;
-    
+    const onAir = !!songOnScreen && songOnScreenKey === `${currentSong.id}:${index}`;
     return `
-      <div onclick="selectSection(${index})" style="
-        padding: 16px 18px;
-        background: ${isSelected ? 'linear-gradient(135deg, rgba(167,139,250,0.2), rgba(236,72,153,0.2))' : 'rgba(45,45,74,0.4)'};
-        border: 2px solid ${isSelected ? 'rgba(167,139,250,0.6)' : 'rgba(167,139,250,0.1)'};
-        border-radius: 12px;
-        cursor: pointer;
-        transition: all 0.2s;
-        box-shadow: ${isSelected ? '0 4px 12px rgba(167,139,250,0.3)' : 'none'};
-      " onmouseover="this.style.borderColor='rgba(167,139,250,0.3)'" onmouseout="if(${!isSelected}) this.style.borderColor='rgba(167,139,250,0.1)'">
-        
-        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
-          <span style="font-size: 24px;">${icon}</span>
-          <span style="color: #a78bfa; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">${typeLabel}</span>
-        </div>
-        
-        <div style="color: #e5e7eb; font-size: 14px; line-height: 1.6; font-family: monospace; white-space: pre-wrap; overflow-wrap: anywhere; opacity: 0.9;">${lyricsPreview.substring(0, 100)}${lyricsPreview.length > 100 ? '...' : ''}</div>
-      </div>
-    `;
+      <button class="section-card${isSelected ? ' selected' : ''}${onAir ? ' on-air' : ''}" onclick="selectSection(${index})">
+        <span class="section-card-top">
+          <span class="section-card-type ${type}">${escHtml(sectionLabel(section, index))}</span>
+          ${onAir ? '<span class="section-card-live">ON SCREEN</span>' : ''}
+          <span class="section-card-num">${String(index + 1).padStart(2, '0')}</span>
+        </span>
+        <span class="section-card-text">${escHtml(section.lyrics || 'No words yet')}</span>
+      </button>`;
   }).join('');
+}
+
+// Right-hand panel: the song's name, edit/delete, the order of its sections, and what comes next
+let songDeleteArmed = false;
+function renderSongDetails() {
+  const box = document.getElementById('songDetails');
+  if (!box) return;
+  if (!currentSong) { box.innerHTML = '<div class="song-details-empty">Song details show here.</div>'; return; }
+  if (editMode) {
+    box.innerHTML = `<div><div class="sd-label">${currentSong.id ? 'Editing' : 'New song'}</div><h2 class="sd-title">${escHtml(currentSong.title || 'Untitled')}</h2></div>
+      <div class="sd-note">Type the words in the middle. Leave a blank line between verses when you paste a whole song, and each part becomes its own section.</div>`;
+    return;
+  }
+  const secs = currentSong.sections || [];
+  const flow = secs.map((s, i) => `<span class="sd-chip${i === selectedSection ? ' on' : ''}" onclick="selectSection(${i})" title="${escHtml(sectionLabel(s, i))}">${escHtml(sectionShort(s, i))}</span>`).join('');
+  const idx = songs.findIndex(s => s.id === currentSong.id);
+  const next = idx >= 0 && idx < songs.length - 1 ? songs[idx + 1] : null;
+  box.innerHTML = `
+    <div>
+      <div class="sd-label">${songOnScreen ? 'Now singing' : 'Selected song'}</div>
+      <h2 class="sd-title">${escHtml(currentSong.title || 'Untitled')}</h2>
+      <div class="sd-author">${escHtml(currentSong.author || 'Unknown author')}</div>
+    </div>
+    <div class="sd-actions">
+      <button class="sd-btn" onclick="toggleEditMode()">Edit</button>
+      <button class="sd-btn danger${songDeleteArmed ? ' armed' : ''}" onclick="armDeleteSong()">${songDeleteArmed ? 'Tap again to delete' : 'Delete'}</button>
+    </div>
+    <div>
+      <div class="sd-label">Sections · ${secs.length}</div>
+      <div class="sd-flow">${flow || '<span style="color:#8b84b8;font-size:13px;">None yet</span>'}</div>
+    </div>
+    <div class="sd-note">Once a section is on screen, tapping another one (or pressing → ) puts it straight up, so you can follow the singers.</div>
+    <div style="flex:1"></div>
+    ${next ? `<div class="sd-label">Next in your library</div>
+    <button class="sd-next" onclick="selectSong('${next.id}')"><span style="flex:1;min-width:0;"><b>${escHtml(next.title || 'Untitled')}</b><small>${escHtml(next.author || 'Song')}</small></span></button>` : ''}
+  `;
+}
+
+function armDeleteSong() {
+  if (!songDeleteArmed) {
+    songDeleteArmed = true;
+    renderSongDetails();
+    setTimeout(() => { if (songDeleteArmed) { songDeleteArmed = false; renderSongDetails(); } }, 4000);
+    return;
+  }
+  songDeleteArmed = false;
+  deleteSong(true);
+}
+
+// ← / → and the arrow buttons: move through the sections; follows the screen if a section is up
+function stepSection(delta) {
+  if (!currentSong || editMode || !currentSong.sections || !currentSong.sections.length) return;
+  const n = currentSong.sections.length;
+  const target = selectedSection === null ? (delta > 0 ? 0 : n - 1) : selectedSection + delta;
+  if (target < 0 || target >= n) return;
+  selectSection(target);
 }
 
 function displaySelectedSection() {
@@ -4400,6 +4493,7 @@ function displaySelectedSection() {
     lyrics: section.lyrics,
     fontSize: lyricsFontSizeManual ? currentLyricsFontSize : undefined // auto-fill the screen until the operator sets a size
   });
+  setSongOnScreen('lyrics');
 }
 let currentLyricsFontSize = 48;
 let lyricsFontSizeManual = false;
@@ -4408,63 +4502,42 @@ function updateLyricsPreviewSize(size) {
   lyricsFontSizeManual = true;
   currentLyricsFontSize = parseInt(size) || currentLyricsFontSize || 48; // guards against NaN while the number field is mid-edit (e.g. briefly empty)
   document.getElementById('lyricsFontSizeValue').textContent = currentLyricsFontSize + 'px';
+  applyLyricsPreviewSize();
+}
 
-  // Update the actual lyrics text in preview (not the wrapper div!)
-  const lyricsTextDiv = document.querySelector('#lyricsPreview > div > div:last-child');
-  if (lyricsTextDiv) {
-    lyricsTextDiv.style.fontSize = currentLyricsFontSize + 'px';
-  }
+// The size is in projector pixels (a 1920-wide screen); scale it down to the preview box
+function applyLyricsPreviewSize() {
+  const box = document.getElementById('lyricsPreview');
+  const t = box && box.querySelector('.song-preview-text');
+  if (!t) return;
+  t.style.fontSize = lyricsFontSizeManual ? Math.max(8, Math.round(currentLyricsFontSize * (box.clientWidth || 640) / 1920)) + 'px' : '';
 }
 
 function selectSection(index) {
+  if (!currentSong || !currentSong.sections || !currentSong.sections[index]) return;
+  const following = songOnScreen === 'lyrics' && songOnScreenKey && songOnScreenKey.startsWith(`${currentSong.id}:`);
   selectedSection = index;
   const section = currentSong.sections[index];
-  
-  renderSongViewer();
-  
   const preview = document.getElementById('lyricsPreview');
-  const icon = {
-    verse: '📝',
-    chorus: '🎵',
-    bridge: '🌉',
-    intro: '🎬',
-    outro: '🎭'
-  }[section.type] || '📝';
 
   if (_lowerThirdActive) {
+    preview.classList.remove('long', 'xlong');
     preview.innerHTML = lowerThirdPreviewHtml(section.lyrics || 'No lyrics', currentSong.title || '');
     showAsLowerThird(section.lyrics, '', currentSong.title || '');
+    setSongOnScreen('lower-third');
     return;
   }
 
-  preview.innerHTML = `
-    <div style="height: 100%; display: flex; flex-direction: column;">
-      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px; padding: 15px; background: rgba(45,45,74,0.4); border-radius: 8px;">
-        <span style="font-size: 28px;">${icon}</span>
-        <div style="flex: 1; min-width: 0;">
-          <div style="color: #a78bfa; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">${section.type}</div>
-          <div style="color: #fff; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${currentSong.title}</div>
-        </div>
-      </div>
-      <div style="
-        flex: 1;
-        color: #e5e7eb;
-        font-size: ${currentLyricsFontSize}px;
-        line-height: 1.6;
-        white-space: pre-wrap;
-        word-wrap: break-word;
-        overflow-wrap: break-word;
-        overflow-y: auto;
-        overflow-x: hidden;
-        background: rgba(26,26,46,0.8);
-        padding: 20px;
-        border-radius: 8px;
-        border: 1px solid rgba(167,139,250,0.2);
-      ">
-${section.lyrics || 'No lyrics'}
-      </div>
-    </div>
-  `;
+  const words = section.lyrics || 'No words yet';
+  preview.classList.toggle('long', words.length > 160 && words.length <= 300);
+  preview.classList.toggle('xlong', words.length > 300);
+  preview.innerHTML = `<div class="song-preview-text">${escHtml(words)}</div>`;
+  applyLyricsPreviewSize();
+
+  if (following) displaySelectedSection();   // a section is already up: keep the screen in step
+  else { refreshSectionCards(); renderSongDetails(); updateSongProgram(); }
+  const card = document.querySelector('#songSections .section-card.selected');
+  if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 // ============================================
 // EDIT MODE - SAME AS BEFORE! ✏️
@@ -4474,6 +4547,7 @@ function toggleEditMode() {
   editMode = !editMode;
   if (editMode) {
     renderSongEditor();
+    renderSongDetails();
   } else {
     renderSongViewer();
   }
@@ -4624,15 +4698,18 @@ async function saveSong() {
   }
 }
 
-async function deleteSong() {
-  if (!confirm(`Delete "${currentSong.title}"?`)) return;
+async function deleteSong(confirmed) {
+  if (confirmed !== true && !confirm(`Delete "${currentSong.title}"?`)) return;
   
   const result = await ipcRenderer.invoke('delete-song', currentSong.id);
   if (result.success) {
-    alert('Song deleted!');
     currentSong = null;
+    selectedSection = null;
     await loadSongs();
-    document.getElementById('songEditor').innerHTML = '<div style="text-align: center; padding: 40px; color: #6b7280;">Select a song or create a new one</div>';
+    renderSongDetails();
+    updateSongProgram();
+    document.getElementById('lyricsPreview').innerHTML = '<div class="preview-empty">Pick a song, then tap a section</div>';
+    document.getElementById('songEditor').innerHTML = '<div class="upnext-empty">Song deleted. Pick another on the left.</div>';
   }
 }
 
@@ -4645,8 +4722,11 @@ function displayLyrics() {
 function displaySongAsLowerThird() {
   if (selectedSection === null || !currentSong) { alert('Please select a section first!'); return; }
   const section = currentSong.sections[selectedSection];
-  document.getElementById('lyricsPreview').innerHTML = lowerThirdPreviewHtml(section.lyrics || 'No lyrics', currentSong.title || '');
+  const pv = document.getElementById('lyricsPreview');
+  pv.classList.remove('long', 'xlong');
+  pv.innerHTML = lowerThirdPreviewHtml(section.lyrics || 'No lyrics', currentSong.title || '');
   showAsLowerThird(section.lyrics, '', currentSong.title || '');
+  setSongOnScreen('lower-third');
 }
 
 // ============================================
