@@ -211,6 +211,57 @@
       #bibleContent .bible-show { padding: 0 16px; }
       .bible-ctl-sep { display: none; }
     }
+    /* ── Schedule tab, laid out like the 2027 mockup: services | order of service | PROGRAM ── */
+    .sched-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr) 380px; height: 100%; width: 100%; overflow: hidden; }
+    @media (max-width: 1350px) { .sched-grid { grid-template-columns: 220px minmax(0, 1fr) 330px; } }
+    .sched-left { background: #1a1a2e; border-right: 1px solid #2d2d4a; }
+    .sched-left-head { background: #2d2d4a; }
+    .sched-mid { background: #16213e; border-right: 1px solid #2d2d4a; }
+    .sched-addbar { border-top: 1px solid #2d2d4a; background: rgba(26,26,46,0.8); }
+    .sched-right { background: #1a1a2e; }
+    .sched-right > * { flex-shrink: 0; }   /* the column scrolls instead of squashing the previews */
+    html.aurora .sched-left, html.aurora .sched-right { background: var(--au-panel); border-color: var(--au-line); }
+    html.aurora .sched-left-head { background: transparent; border-bottom-color: var(--au-line) !important; }
+    html.aurora .sched-mid { background: transparent; border-color: var(--au-line); }
+    html.aurora .sched-addbar { background: transparent; border-top-color: var(--au-line); }
+    .sched-row { display: flex; align-items: center; gap: 12px; padding: 0 12px; height: 58px; border-radius: 14px; cursor: pointer; border: 1px solid transparent; transition: background .18s, transform .18s, border-color .18s; }
+    .sched-row:hover { background: rgba(255,255,255,0.05); transform: translateX(2px); }
+    .sched-row.active { border-color: rgba(167,139,250,0.55); background: linear-gradient(135deg, rgba(139,92,246,0.24), rgba(236,72,153,0.14)); box-shadow: 0 0 28px rgba(139,92,246,0.3); }
+    .sched-date { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); }
+    .sched-date small { font-size: 9px; font-weight: 800; letter-spacing: 1px; color: #f9a8d4; }
+    .sched-date b { font-size: 16px; font-weight: 700; line-height: 1; color: #fff; }
+    .sched-row-title { font-size: 13px; font-weight: 600; color: #f4f2ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sched-row-meta { font-size: 12px; color: #a6a0cc; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sched-title-input { width: 100%; box-sizing: border-box; padding: 2px 0; background: transparent; border: none; border-bottom: 1px dashed transparent; color: #fff; font-size: 24px; font-weight: 700; letter-spacing: -0.3px; outline: none; }
+    .sched-title-input:hover, .sched-title-input:focus { border-bottom-color: rgba(167,139,250,0.5); }
+    .sched-pill { height: 32px; padding: 0 10px; border-radius: 9px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-size: 13px; outline: none; cursor: pointer; color-scheme: dark; }
+    .sched-bar { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; margin-top: 12px; }
+    .sched-bar span { flex: 1; }
+    .sched-item { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px 8px 8px; box-sizing: border-box; border-radius: 14px; margin-bottom: 6px; cursor: pointer; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.025); transition: background .18s, transform .18s, border-color .18s, box-shadow .18s; }
+    .sched-item:hover { background: rgba(255,255,255,0.05); transform: translateX(2px); }
+    .sched-item.active { border-color: rgba(167,139,250,0.55); background: linear-gradient(135deg, rgba(139,92,246,0.24), rgba(236,72,153,0.14)); box-shadow: 0 0 28px rgba(139,92,246,0.3); }
+    .sched-item.on-air { border-color: rgba(255,77,109,0.65); }
+    .sched-grip { color: #6f6a96; font-size: 14px; cursor: grab; flex-shrink: 0; }
+    .sched-stripe { width: 4px; height: 34px; border-radius: 4px; flex-shrink: 0; }
+    .sched-item-title { font-size: 15px; font-weight: 600; color: #f4f2ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sched-item-kind { font-size: 12px; color: #a6a0cc; margin-top: 2px; }
+    .sched-chip { height: 22px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .5px; flex-shrink: 0; }
+    .sched-chip.ok { background: rgba(52,211,153,0.12); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.3); }
+    .sched-chip.check { background: rgba(251,191,36,0.12); color: #fcd34d; border: 1px solid rgba(251,191,36,0.35); }
+    .sched-chip.live { background: #ff4d6d; color: #fff; }
+    .sched-preview { aspect-ratio: 16 / 9; position: relative; overflow: hidden; width: 100%; border-radius: 16px; background: #000; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 24px 60px rgba(0,0,0,0.5), 0 0 50px rgba(139,92,246,0.2); }
+    .sched-next-preview { aspect-ratio: 16 / 9; position: relative; overflow: hidden; width: 100%; border-radius: 14px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); opacity: .9; }
+    .sched-label { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: #c9c3ec; }
+    .sched-controls .bible-show { height: 38px; padding: 0 20px; border-radius: 10px; font-size: 13px; text-transform: none; letter-spacing: 0; }
+    .sched-controls .bible-show:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .sched-controls .bible-ctl { padding: 0 11px; }
+    .sched-controls > button:not(.icon) { flex: 1 1 0; }
+    .sched-break { flex-basis: 100%; height: 0; }
+    .sched-ready { padding: 14px; border-radius: 14px; background: rgba(5,3,20,0.45); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 8px; }
+    .sched-ready-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #e9e5ff; }
+    .sched-ready-mark { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+    .sched-ready-mark.ok { background: rgba(52,211,153,0.18); color: #6ee7b7; }
+    .sched-ready-mark.check { background: rgba(251,191,36,0.18); color: #fcd34d; }
     /* Songs tab header: title on its own line, buttons wrap underneath */
     #songsContent .songs-header { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
     #songsContent .songs-header-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -1693,11 +1744,11 @@
 
 <!-- SCHEDULE CONTENT AREA -->
 <div id="scheduleContent" style="display: none; position: absolute; top: 70px; left: 220px; right: 0; bottom: 0; background: #0f0f1e;">
-  <div style="display: grid; grid-template-columns: 260px 1fr 360px; height: 100%; overflow: hidden;">
+  <div class="sched-grid">
 
     <!-- LEFT: Saved Schedules List -->
-    <div style="background: #1a1a2e; border-right: 1px solid #2d2d4a; display: flex; flex-direction: column; overflow: hidden;">
-      <div style="padding: 10px 12px; background: #2d2d4a; font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #374151; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
+    <div class="sched-left" style="display: flex; flex-direction: column; overflow: hidden;">
+      <div class="sched-left-head" style="padding: 10px 12px; font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #374151; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
         📅 Schedules
         <div style="display:flex; gap:6px; align-items:center;">
           <button onclick="createNewSchedule()" style="background: rgba(167,139,250,0.3); border: 1px solid rgba(167,139,250,0.5); color: #a78bfa; padding: 3px 10px; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 700;">+ NEW</button>
@@ -1708,12 +1759,12 @@
     </div>
 
     <!-- MIDDLE: Schedule Items -->
-    <div style="background: #16213e; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid #2d2d4a;">
-      <div id="scheduleEditHeader" style="padding: 15px 20px; border-bottom: 2px solid rgba(167,139,250,0.2); flex-shrink: 0;">
+    <div class="sched-mid" style="display: flex; flex-direction: column; overflow: hidden;">
+      <div id="scheduleEditHeader" style="padding: 18px 22px 14px; flex-shrink: 0;">
         <div style="text-align: center; padding: 30px; color: #6b7280;">Select a schedule or create a new one</div>
       </div>
       <div id="scheduleItemsList" style="flex: 1; overflow-y: auto; padding: 12px;"></div>
-      <div id="scheduleAddBar" style="display: none; padding: 12px; border-top: 1px solid #2d2d4a; background: rgba(26,26,46,0.8);">
+      <div id="scheduleAddBar" class="sched-addbar" style="display: none; padding: 12px;">
         <button onclick="openAddItemModal()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, rgba(167,139,250,0.15), rgba(236,72,153,0.15)); border: 2px dashed rgba(167,139,250,0.35); border-radius: 8px; color: #a78bfa; cursor: pointer; font-size: 14px; font-weight: 600;">
           + Add Item
         </button>
@@ -1721,15 +1772,32 @@
     </div>
 
     <!-- RIGHT: Preview + Controls -->
-    <div style="background: #1a1a2e; display: flex; flex-direction: column; padding: 15px; gap: 12px; overflow-y: auto;">
-      <div style="font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">🖥️ Live Preview</div>
-      <div id="scheduleCurrentPreview" style="background: #000; border: 3px solid #2d2d4a; border-radius: 8px; aspect-ratio: 16/9; position: relative; overflow: hidden; width: 100%;">
-        <div style="color: #4b5563; font-size: 13px; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;">No item selected</div>
+    <div class="sched-right" style="display: flex; flex-direction: column; padding: 16px; gap: 12px; overflow-y: auto;">
+      <div class="bible-program-head">
+        <span class="bible-program-dot" id="schedProgramDot"></span>
+        <span class="bible-program-label">PROGRAM</span>
+        <span class="bible-program-meta" id="schedProgramMeta">Main screen</span>
       </div>
-      <div style="font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">⏭️ Up Next</div>
-      <div id="scheduleNextPreview" style="background: rgba(0,0,0,0.4); border: 2px solid #2d2d4a; border-radius: 8px; aspect-ratio: 16/9; position: relative; overflow: hidden; width: 100%; opacity: 0.7;">
-        <div style="color: #4b5563; font-size: 12px; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;">—</div>
+      <div class="preview-frame">
+        <div id="scheduleCurrentPreview" class="sched-preview">
+          <div style="color: #8b84b8; font-size: 13px; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;">No item selected</div>
+        </div>
+        <div class="bible-live-badge" id="schedLiveBadge" hidden><span></span><b>LIVE</b></div>
       </div>
+      <div class="bible-controls sched-controls">
+        <button class="bible-ctl icon" onclick="schedStep(-1)" title="Previous item (↑)" aria-label="Previous item"><i data-lucide="chevron-left"></i></button>
+        <button class="btn btn-display bible-show" onclick="displayScheduleItem()" id="scheduleDisplayBtn" disabled title="Put this item on screen (Enter)">Show</button>
+        <button class="bible-ctl" onclick="schedAdvance()" title="Go to the next item and show it (Space)">Next ›</button>
+        <span class="sched-break"></span>
+        <button class="bible-ctl" onclick="clearScreen()" title="Take the text off the screen (Esc)">Clear</button>
+        <button class="bible-ctl" onclick="blackScreen()" title="Turn the screen black">Black</button>
+        <button class="bible-ctl" onclick="showLogoNow()" title="Show your logo (Ctrl+L)">Logo</button>
+      </div>
+      <div class="sched-label">UP NEXT</div>
+      <div id="scheduleNextPreview" class="sched-next-preview">
+        <div style="color: #8b84b8; font-size: 12px; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;">—</div>
+      </div>
+      <div id="schedReady" class="sched-ready" hidden></div>
       <!-- Font size + weight controls — shown for text-based items -->
       <div id="scheduleFontSizeControl" style="display: none; background: rgba(45,45,74,0.4); border-radius: 8px; padding: 12px; flex-direction: column; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 10px;">
@@ -1754,10 +1822,6 @@
             <div class="song-title-toggle-knob" style="position: absolute; top: 3px; left: 23px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: left 0.2s;"></div>
           </div>
         </div>
-      </div>
-      <div style="display: flex; flex-direction: column; gap: 8px;">
-        <button class="btn btn-display" onclick="displayScheduleItem()" id="scheduleDisplayBtn" disabled>🚀 Display on Screen</button>
-        <button class="btn btn-secondary" onclick="clearScreen()">🧹 Clear Screen</button>
       </div>
       <div style="background: rgba(45,45,74,0.4); border-radius: 8px; padding: 12px; margin-top: auto;">
         <div style="font-size: 10px; font-weight: 700; color: #6b7280; text-transform: uppercase; margin-bottom: 8px;">Shortcuts</div>
@@ -3239,6 +3303,7 @@
     bibleOnScreen = kind;
     updateBibleProgram();
     // the verse, a clear, black or the logo replaced whatever song section was up
+    try { if (schedOnScreenIndex >= 0) { schedOnScreenIndex = -1; updateSchedProgram(); if (currentSchedule) renderScheduleItems(); } } catch (_) {}
     try { if (songOnScreen) { songOnScreen = null; songOnScreenKey = null; updateSongProgram(); if (currentSong && !editMode) { refreshSectionCards(); renderSongDetails(); } } } catch (_) {}
   }
   function updateBibleProgram() {
@@ -3252,6 +3317,7 @@
     dot.classList.toggle('on', isLive);
     meta.textContent = isLive ? 'Main screen · on air' : 'Main screen · press Go Live to open the projector';
     try { updateSongProgram(); } catch (_) {}   // Songs tab shares the on-air state
+    try { updateSchedProgram(); } catch (_) {}
   }
 
   // Up next: the three verses after the selected one, as cards. Tapping one shows it.
@@ -4341,6 +4407,7 @@ function setSongOnScreen(kind) {
   songOnScreen = kind;
   songOnScreenKey = kind && currentSong ? `${currentSong.id}:${selectedSection}` : null;
   if (kind && typeof bibleOnScreen !== 'undefined' && bibleOnScreen) { bibleOnScreen = null; updateBibleProgram(); }
+  if (kind && schedOnScreenIndex >= 0) { schedOnScreenIndex = -1; updateSchedProgram(); if (currentSchedule) renderScheduleItems(); }
   updateSongProgram();
   if (currentSong && !editMode) { refreshSectionCards(); renderSongDetails(); }
 }
@@ -5567,21 +5634,22 @@ async function loadSchedules() {
 function renderSchedulesList() {
   const list = document.getElementById('schedulesList');
   if (schedules.length === 0) {
-    list.innerHTML = '<div style="padding: 20px; text-align: center; color: #6b7280; font-size: 13px;">No schedules yet.<br>Click + NEW to create one.</div>';
+    list.innerHTML = '<div style="padding: 20px; text-align: center; color: #8b84b8; font-size: 13px;">No schedules yet.<br>Click + NEW to create one.</div>';
     return;
   }
   list.innerHTML = '';
   schedules.forEach(sch => {
     const isActive = currentSchedule?.id === sch.id;
+    const d = sch.service_date ? new Date(sch.service_date + 'T12:00:00') : null;
     const div = document.createElement('div');
-    div.className = 'book-item' + (isActive ? ' active' : '');
+    div.className = 'sched-row' + (isActive ? ' active' : '');
     div.onclick = () => selectSchedule(sch.id);
     div.innerHTML = `
-      <div>
-        <div style="font-size: 13px; font-weight: 600;">${sch.title}</div>
-        <div style="font-size: 11px; color: #6b7280;">${sch.service_type} · ${formatScheduleDate(sch.service_date)}</div>
-      </div>
-    `;
+      <span class="sched-date"><small>${d ? d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase() : '—'}</small><b>${d ? d.getDate() : '?'}</b></span>
+      <span style="flex: 1; min-width: 0;">
+        <span class="sched-row-title" style="display:block;">${escHtml(sch.title || 'Untitled')}</span>
+        <span class="sched-row-meta" style="display:block;">${escHtml(sch.service_type || '')}${d ? ' · ' + d.toLocaleDateString('en-US', { weekday: 'short' }) : ''}</span>
+      </span>`;
     list.appendChild(div);
   });
 }
@@ -5610,30 +5678,67 @@ const SERVICE_TYPES = ['Sunday Service', 'Midweek Service', 'Prayer Meeting', 'Y
 
 function renderScheduleHeader() {
   if (!currentSchedule) return;
+  const ready = scheduleItems.filter(it => scheduleItemReady(it).ok).length;
   document.getElementById('scheduleEditHeader').innerHTML = `
-    <div style="display: flex; gap: 10px; align-items: end; flex-wrap: wrap;">
-      <div style="flex: 1; min-width: 120px;">
-        <div style="font-size: 10px; color: #6b7280; font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Title</div>
-        <input type="text" value="${currentSchedule.title.replace(/"/g, '&quot;')}" onchange="updateScheduleField('title', this.value)"
-          style="width: 100%; padding: 7px 10px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 6px; color: #fff; font-size: 14px; font-weight: 600; outline: none;">
+    <div style="display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap;">
+      <div style="flex: 1; min-width: 180px;">
+        <input type="text" class="sched-title-input" aria-label="Schedule name" value="${escHtml(currentSchedule.title || '')}" onchange="updateScheduleField('title', this.value)">
+        <div style="font-size: 13px; color: #a6a0cc; margin-top: 4px;">${scheduleItems.length} item${scheduleItems.length !== 1 ? 's' : ''}${scheduleItems.length ? ` · ${ready} ready` : ''}</div>
       </div>
-      <div>
-        <div style="font-size: 10px; color: #6b7280; font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Date</div>
-        <input type="date" value="${currentSchedule.service_date || ''}" onchange="updateScheduleField('service_date', this.value)"
-          style="padding: 7px 10px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 6px; color: #fff; font-size: 13px; outline: none; cursor: pointer; color-scheme: dark;">
-      </div>
-      <div>
-        <div style="font-size: 10px; color: #6b7280; font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Type</div>
-        <select onchange="updateScheduleField('service_type', this.value)"
-          style="padding: 7px 10px; background: rgba(45,45,74,0.6); border: 1px solid rgba(167,139,250,0.3); border-radius: 6px; color: #fff; font-size: 13px; outline: none; cursor: pointer;">
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <input type="date" class="sched-pill" aria-label="Date" value="${currentSchedule.service_date || ''}" onchange="updateScheduleField('service_date', this.value)">
+        <select class="sched-pill" aria-label="Type of service" onchange="updateScheduleField('service_type', this.value)">
           ${SERVICE_TYPES.map(t => `<option value="${t}" ${currentSchedule.service_type === t ? 'selected' : ''}>${t}</option>`).join('')}
         </select>
+        <button onclick="deleteSchedule()" title="Delete schedule" aria-label="Delete schedule" class="sched-pill" style="color: #fca5a5; border-color: rgba(239,68,68,0.35);">🗑</button>
       </div>
-      <button onclick="deleteSchedule()" title="Delete schedule" style="padding: 7px 10px; background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.4); border-radius: 6px; color: #ef4444; cursor: pointer; font-size: 13px; margin-bottom: 1px;">🗑️</button>
     </div>
-    <div style="margin-top: 8px; font-size: 11px; color: #6b7280;">${scheduleItems.length} item${scheduleItems.length !== 1 ? 's' : ''}</div>
+    ${scheduleItems.length ? `<div class="sched-bar" aria-hidden="true">${scheduleItems.map(it => `<span style="background:${getScheduleItemTypeInfo(it.type).color};box-shadow:0 0 8px ${getScheduleItemTypeInfo(it.type).color};"></span>`).join('')}</div>` : ''}
   `;
   document.getElementById('scheduleAddBar').style.display = 'block';
+}
+
+// Is this item ready to go up? Checks only what the app can know: the words, picture or slide are there.
+function scheduleItemReady(item) {
+  const c = item.content || {};
+  switch (item.type) {
+    case 'song': return (c.lyrics || '').trim() || (c.sections || []).length ? { ok: true } : { ok: false, why: `“${item.title}” has no words yet` };
+    case 'bible': return (c.text || '').trim() ? { ok: true } : { ok: false, why: `${item.title}: verse text missing` };
+    case 'logo': return c.image_url ? { ok: true } : { ok: false, why: `“${item.title}” has no picture` };
+    case 'pptx-slide': return c.slide ? { ok: true } : { ok: false, why: `“${item.title}” slide is missing` };
+    case 'slide-deck-page': return c.page ? { ok: true } : { ok: false, why: `“${item.title}” slide is missing` };
+    default: return (stripHtmlToText(c.text || '') || item.title) ? { ok: true } : { ok: false, why: 'An item has no text' };
+  }
+}
+
+// What the Schedule tab last put on the projector (index into scheduleItems, or -1)
+let schedOnScreenIndex = -1;
+function setSchedOnScreen(index) {
+  schedOnScreenIndex = index;
+  updateSchedProgram();
+}
+function updateSchedProgram() {
+  const badge = document.getElementById('schedLiveBadge');
+  if (!badge) return;
+  badge.hidden = schedOnScreenIndex < 0 || schedOnScreenIndex !== currentScheduleItemIndex;
+  document.getElementById('schedProgramDot').classList.toggle('on', !!isLive);
+  const it = scheduleItems[currentScheduleItemIndex];
+  const where = isLive ? 'Main screen · on air' : 'Main screen · press Go Live to open the projector';
+  document.getElementById('schedProgramMeta').textContent = it ? `${it.title} · ${where}` : where;
+}
+function schedStep(delta) {
+  if (!scheduleItems.length) return;
+  const t = currentScheduleItemIndex < 0 ? 0 : currentScheduleItemIndex + delta;
+  if (t >= 0 && t < scheduleItems.length) selectScheduleItem(t);
+}
+// Same as Space: next item and show it
+function schedAdvance() {
+  if (!scheduleItems.length) return;
+  const cur = scheduleItems[currentScheduleItemIndex];
+  if (cur?.type === 'prayer' && cur.content?.mode === 'sequential' && prayerDisplayStep === 1) { displayScheduleItem(); return; }
+  const next = currentScheduleItemIndex < scheduleItems.length - 1 ? currentScheduleItemIndex + 1 : currentScheduleItemIndex;
+  selectScheduleItem(next);
+  displayScheduleItem();
 }
 
 // Small canvas thumbnail of a slide for the schedule item list.
@@ -5728,12 +5833,7 @@ function renderScheduleItems() {
     div.ondragover = (e) => { e.preventDefault(); div.style.outline = '2px solid rgba(167,139,250,0.7)'; };
     div.ondragleave = () => { div.style.outline = ''; };
     div.ondrop = (e) => { e.preventDefault(); div.style.outline = ''; dropScheduleItem(index); };
-    div.style.cssText = `
-      padding: 11px 14px; border-radius: 10px; margin-bottom: 7px; cursor: pointer;
-      display: flex; align-items: center; gap: 10px; transition: all 0.15s;
-      background: ${isActive ? 'linear-gradient(135deg, rgba(167,139,250,0.18), rgba(236,72,153,0.12))' : 'rgba(26,26,46,0.8)'};
-      border: 2px solid ${isActive ? 'rgba(167,139,250,0.55)' : 'rgba(167,139,250,0.08)'};
-    `;
+    div.className = 'sched-item' + (isActive ? ' active' : '') + (index === schedOnScreenIndex ? ' on-air' : '');
     // A content preview so items aren't indistinguishable generic labels
     // ("Prayer 1", every background titled "Background Slide") -- a text
     // snippet for prayer/custom/announcement, an actual thumbnail for
@@ -5744,16 +5844,18 @@ function renderScheduleItems() {
       if (snippet) previewLine = `<div style="font-size:11px;color:#9ca3af;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${snippet}</div>`;
     }
 
+    const ready = scheduleItemReady(item);
+    const onAir = index === schedOnScreenIndex;
     div.innerHTML = `
-      <div style="color: #4b5563; font-size: 14px; cursor: grab; flex-shrink: 0;">⠿</div>
-      ${item.type !== 'pptx-slide' && item.type !== 'logo' ? `<div style="font-size: 20px; flex-shrink: 0;">${typeInfo.icon}</div>` : ''}
+      <div class="sched-grip">⠿</div>
+      <span class="sched-stripe" style="background:${typeInfo.color};box-shadow:0 0 12px ${typeInfo.color};"></span>
       <div style="flex: 1; min-width: 0;">
-        <div style="font-size: 13px; font-weight: 600; color: ${isActive ? '#a78bfa' : '#e5e7eb'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${item.title}</div>
-        <div style="font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.3px;">${typeInfo.label}${item.timestamp_label ? ' · ⏱ ' + formatTimerLabel(item.timestamp_label) : ''}</div>
+        <div class="sched-item-title">${item.title}</div>
+        <div class="sched-item-kind">${typeInfo.label}${item.timestamp_label ? ' · ⏱ ' + formatTimerLabel(item.timestamp_label) : ''}</div>
         ${previewLine}
       </div>
-      ${item.type === 'song' ? `<span style="font-size: 11px; color: #6b7280; flex-shrink: 0;">${expandedSongIndex === index ? '▲' : '▼'}</span>` : ''}
-      ${isActive ? '<span style="font-size: 10px; background: linear-gradient(135deg, #a78bfa, #ec4899); color: #fff; padding: 3px 7px; border-radius: 8px; font-weight: 700; flex-shrink: 0;">LIVE</span>' : ''}
+      ${item.type === 'song' ? `<span style="font-size: 11px; color: #8b84b8; flex-shrink: 0;">${expandedSongIndex === index ? '▲' : '▼'}</span>` : ''}
+      ${onAir ? '<span class="sched-chip live">ON SCREEN</span>' : (ready.ok ? '<span class="sched-chip ok">Ready</span>' : `<span class="sched-chip check" title="${escHtml(ready.why)}">Check</span>`)}
       <div style="display: flex; gap: 5px; flex-shrink: 0;">
         <button id="editBtn_${index}" onclick="event.stopPropagation(); editScheduleItem(${index})" title="Edit item" style="background: rgba(167,139,250,0.15); border: 1px solid rgba(167,139,250,0.3); color: #a78bfa; width: 26px; height: 26px; border-radius: 5px; cursor: pointer; font-size: 12px; opacity: 0; transition: opacity 0.15s; pointer-events: none;">✏</button>
         <button class="item-timer-btn" onclick="event.stopPropagation(); editItemTime(${index})" title="Set time" style="background: rgba(6,182,212,0.15); border: 1px solid rgba(6,182,212,0.3); color: #06b6d4; width: 26px; height: 26px; border-radius: 5px; cursor: pointer; font-size: 11px;">⏰</button>
@@ -5819,6 +5921,8 @@ function renderScheduleItems() {
               lyrics: sec.lyrics,
               fontSize: schedFS()
             });
+            setBibleOnScreen(null);
+            schedOnScreenIndex = index; updateSchedProgram();
             // Highlight this section visually
             list.querySelectorAll('.sec-active').forEach(el => el.classList.remove('sec-active'));
             secDiv.style.borderLeftColor = '#ec4899';
@@ -5872,6 +5976,7 @@ function selectScheduleItem(index) {
   prayerDisplayStep = 0;
   renderScheduleItems();
   updateSchedulePreviews();
+  updateSchedProgram();
   document.getElementById('scheduleDisplayBtn').disabled = false;
 
   // Notify stage monitors of the upcoming item
@@ -5879,7 +5984,7 @@ function selectScheduleItem(index) {
   ipcRenderer.send('schedule-item-changed', { title: nextItem ? nextItem.title : '' });
 
   setTimeout(() => {
-    const items = document.querySelectorAll('#scheduleItemsList > div');
+    const items = document.querySelectorAll('#scheduleItemsList > .sched-item');
     if (items[index]) items[index].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, 50);
 }
@@ -5978,11 +6083,21 @@ function updateSchedulePreviews() {
   const nextEl    = document.getElementById('scheduleNextPreview');
 
   currentEl.innerHTML = buildSlidePreviewHtml(current, false);
-  currentEl.style.borderColor = current ? 'rgba(167,139,250,0.6)' : '#2d2d4a';
 
   nextEl.innerHTML = next
     ? buildSlidePreviewHtml(next, true)
     : '<div style="color:#4b5563;font-size:12px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">— End of schedule —</div>';
+
+  const readyBox = document.getElementById('schedReady');
+  if (readyBox) {
+    const problems = scheduleItems.map(scheduleItemReady).filter(r => !r.ok);
+    readyBox.hidden = !scheduleItems.length;
+    readyBox.innerHTML = `<div class="sched-label" style="letter-spacing:1.5px;font-size:11px;color:#a6a0cc;">READY FOR THE SERVICE?</div>` +
+      (problems.length
+        ? problems.slice(0, 4).map(p => `<div class="sched-ready-row"><span class="sched-ready-mark check">!</span><span>${escHtml(p.why)}</span></div>`).join('') +
+          (problems.length > 4 ? `<div class="sched-ready-row" style="color:#a6a0cc;">…and ${problems.length - 4} more</div>` : '')
+        : `<div class="sched-ready-row"><span class="sched-ready-mark ok">✓</span><span>All ${scheduleItems.length} items have their words, pictures and slides</span></div>`);
+  }
 
   const fontSizeControl = document.getElementById('scheduleFontSizeControl');
   const textTypes = ['prayer', 'bible', 'song', 'custom', 'announcement'];
@@ -6005,6 +6120,9 @@ function formatCountdown(seconds) {
 function displayScheduleItem() {
   const item = scheduleItems[currentScheduleItemIndex];
   if (!item) return;
+  setBibleOnScreen(null);                       // clears the Bible / Songs badges
+  setSchedOnScreen(currentScheduleItemIndex);
+  renderScheduleItems();
   // Each item remembers its own Position & size (null = default centered), sent before the content
   // so the projector fits the text to the right box.
   ipcRenderer.send('set-box-layout', (item.content && item.content.layout) || null);
