@@ -389,6 +389,7 @@
     <div id="nextItemText" style="color: #fff; font-size: 16px; font-weight: 600;"></div>
   </div>
 
+  <script src="glowBackground.js"></script>
   <script>
   const { ipcRenderer } = require('electron');
 
@@ -705,6 +706,13 @@ ipcRenderer.on('apply-theme', (event, themeData) => {
     motionEl.play().catch(() => {});
   } else if (motionEl) {
     motionEl.remove();
+  }
+
+  // Moving glow (Aurora, Violet, Rose, Midnight Blue): drawn live behind everything, like the video above.
+  if (themeData.glow && window.StudioGlow) {
+    StudioGlow.mount(document.body, themeData.glow, { fixed: true, zIndex: 0 });
+  } else if (window.StudioGlow) {
+    StudioGlow.unmount(document.body);
   }
 
   // Apply overlay
