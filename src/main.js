@@ -1533,6 +1533,19 @@ ipcMain.handle('update-schedule', async (event, schedule) => {
   }
 });
 
+// The theme a whole service wears ({ themeId, on }), kept on this computer per schedule
+const validScheduleKey = (id) => typeof id === 'string' && /^[\w-]{1,64}$/.test(id);
+ipcMain.handle('get-service-theme', (event, scheduleId) => {
+  if (!validScheduleKey(scheduleId)) return null;
+  return store.get(`serviceThemes.${scheduleId}`, null);
+});
+ipcMain.handle('set-service-theme', (event, scheduleId, value) => {
+  if (!validScheduleKey(scheduleId)) return false;
+  if (value && value.themeId) store.set(`serviceThemes.${scheduleId}`, { themeId: String(value.themeId), on: value.on !== false });
+  else store.delete(`serviceThemes.${scheduleId}`);
+  return true;
+});
+
 ipcMain.handle('delete-schedule', async (event, scheduleId) => {
   try {
     // Confirm this church actually owns the schedule before cascading the
