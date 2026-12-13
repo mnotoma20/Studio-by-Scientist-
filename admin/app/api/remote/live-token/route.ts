@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { loadSession } from '@/lib/remote'
+import { ONLINE_MS, loadSession } from '@/lib/remote'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}))
   const session = await loadSession(String(body.s || ''))
   if (!session) return NextResponse.json({ error: 'This link is no longer valid. Scan the QR code in Studio again.' }, { status: 404 })
-  if (Date.now() - new Date(session.updated_at).getTime() > 10000) {
+  if (Date.now() - new Date(session.updated_at).getTime() > ONLINE_MS) {
     return NextResponse.json({ error: 'Studio is not connected. Is it open and online?' }, { status: 409 })
   }
   const apiKey = process.env.OPENAI_API_KEY

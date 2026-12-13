@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase'
-import { loadSession, REMOTE_CMDS } from '@/lib/remote'
+import { ONLINE_MS, loadSession, REMOTE_CMDS } from '@/lib/remote'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   const session = await loadSession(String(body.s || ''))
   if (!session) return NextResponse.json({ success: false, error: 'This link is no longer valid. Scan the QR code in Studio again.' }, { status: 404 })
   if (!REMOTE_CMDS.includes(body.cmd)) return NextResponse.json({ success: false, error: 'Unknown command' }, { status: 400 })
-  if (Date.now() - new Date(session.updated_at).getTime() > 10000) {
+  if (Date.now() - new Date(session.updated_at).getTime() > ONLINE_MS) {
     return NextResponse.json({ success: false, error: 'Studio is not connected. Is it open and online?' })
   }
   const supabase = createAdminClient()

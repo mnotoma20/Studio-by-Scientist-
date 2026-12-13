@@ -142,9 +142,72 @@
     $('msg').textContent = text; $('msg').className = 'msg' + (err ? ' err' : '');
     clearTimeout(msgTimer); msgTimer = setTimeout(() => { $('msg').textContent = ''; }, 3000);
   }
+  // ── Talking to Studio ──
+  // Normally the phone and Studio talk over a live channel (Supabase Realtime): button presses and
+  // what is on screen arrive at once, and our website is not asked anything. If the channel can't
+  // connect (or Studio isn't on it), everything goes through the website as before.
+  let rtCh = null, rtSubAt = 0, rtStateAt = 0, rtGaveUp = false, rtHelloAt = 0, webHelloAt = 0, rtStarting = false;
+  const rtWait = new Map();
+  const rtLive = () => !!rtCh && rtStateAt > 0 && Date.now() - rtStateAt < 25000;
+  function rtStart(cfg) {
+    if (rtCh || rtStarting || rtGaveUp) return;
+    if (!cfg || !cfg.url || !cfg.key) { rtGaveUp = true; return; }
+    rtStarting = true;
+    const sc = document.createElement('script');
+    sc.src = '/vendor/supabase-2.107.0.js';
+    sc.onerror = () => { rtGaveUp = true; };
+    sc.onload = () => {
+      try {
+        const client = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+        const ch = client.channel('remote:' + S, { config: { broadcast: { self: false, ack: false } } });
+        ch.on('broadcast', { event: 'state' }, ({ payload }) => {
+          rtStateAt = Date.now(); rtGaveUp = false;
+          applyState({ ...(payload || {}), online: true });
+        });
+        ch.on('broadcast', { event: 'result' }, ({ payload }) => {
+          const done = payload && rtWait.get(payload.id);
+          if (done) { rtWait.delete(payload.id); done(payload.result); }
+        });
+        ch.subscribe((status) => {
+          if (status === 'SUBSCRIBED') { rtCh = ch; rtSubAt = Date.now(); rtHello(); }
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { if (rtCh === ch) rtCh = null; }
+        });
+      } catch (_) { rtGaveUp = true; }
+    };
+    document.head.appendChild(sc);
+  }
+  function rtHello() {
+    if (!rtCh) return;
+    rtHelloAt = Date.now();
+    rtCh.send({ type: 'broadcast', event: 'hello', payload: {} }).catch(() => {});
+  }
+  // runs every couple of seconds: keep Studio sending us the screen, and notice if the channel is not working
+  function rtCheck() {
+    const now = Date.now();
+    if (rtCh && now - rtHelloAt > 20000) rtHello();
+    if (!rtGaveUp && rtStarting && !rtLive()) {
+      const since = rtStateAt ? rtStateAt : (rtSubAt || 0);
+      if ((rtSubAt && now - since > (rtStateAt ? 25000 : 8000)) || (!rtSubAt && now - pageAt > 12000)) rtGaveUp = true;
+    }
+  }
+  const pageAt = Date.now();
   async function post(body) {
+    if (rtLive()) {
+      const id = Math.random().toString(36).slice(2, 12);
+      return new Promise((resolve) => {
+        const t = setTimeout(() => { rtWait.delete(id); resolve({ success: false, error: 'Studio did not respond' }); }, 9000);
+        rtWait.set(id, (r) => { clearTimeout(t); resolve(r || { success: true }); });
+        rtCh.send({ type: 'broadcast', event: 'cmd', payload: { id, ...body } })
+          .catch(() => { clearTimeout(t); rtWait.delete(id); resolve({ success: false, error: 'Lost connection to Studio' }); });
+      });
+    }
     const r = await fetch('/api/remote/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: S, ...body }) });
     return r.json();
+  }
+  // words heard by this phone's microphone: in order, no answer needed
+  function sendWords(text) {
+    if (rtLive()) return rtCh.send({ type: 'broadcast', event: 'cmd', payload: { cmd: 'live-text', ref: text } }).catch(() => {});
+    return fetch('/api/remote/text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: S, text }) }).catch(() => {});
   }
   async function send(cmd) {
     if (navigator.vibrate) navigator.vibrate(15);
@@ -192,8 +255,7 @@
   function pmSendText() {
     if (!pm || !pm.buf || pm.sending) return;
     const text = pm.buf; pm.buf = ''; pm.sending = true;
-    fetch('/api/remote/text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: S, text }) })
-      .catch(() => {}).finally(() => { if (pm) { pm.sending = false; pmSendText(); } });
+    Promise.resolve(sendWords(text)).finally(() => { if (pm) { pm.sending = false; pmSendText(); } });
   }
   async function pmConnect() {
     const r = await fetch('/api/remote/live-token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: S }) });
@@ -287,7 +349,7 @@
     try { if (m.stream) m.stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
     try { if (m.ws) m.ws.close(); } catch (_) {}
     try { if (m.wake) m.wake.release(); } catch (_) {}
-    if (m.buf) { try { await fetch('/api/remote/text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: S, text: m.buf }) }); } catch (_) {} }
+    if (m.buf) { try { await sendWords(m.buf); } catch (_) {} }
     if (tellStudio !== false) { try { await post({ cmd: 'phone-listen-stop' }); } catch (_) {} }
     poll();
     if (tellStudio !== false) pmNote('');
@@ -304,11 +366,20 @@
     if (document.visibilityState === 'visible' && pm && pm.active && navigator.wakeLock) { try { pm.wake = await navigator.wakeLock.request('screen'); } catch (_) {} }
   });
   window.onerror = (m) => { $('boot').style.display = 'block'; $('boot').textContent = 'Page error: ' + m; };
+  // On the live channel the screen comes to us, so there is nothing to ask for.
   async function poll() {
+    if (rtLive()) return;
     try {
-      const res = await fetch('/api/remote/state?s=' + S);
+      const hello = rtGaveUp && Date.now() - webHelloAt > 40000;   // tell Studio we are on the slow path
+      if (hello) webHelloAt = Date.now();
+      const res = await fetch('/api/remote/state?s=' + S + (hello ? '&hello=1' : ''));
       const s = await res.json();
       if (!res.ok) { $('dot').className = 'dot'; $('boot').style.display = 'block'; $('boot').textContent = s.error || 'Cannot reach Studio'; return; }
+      if (s.rt) rtStart(s.rt); else if (!rtGaveUp) { rtGaveUp = true; setTimeout(poll, 50); }   // no live channel: say hello through the website now
+      if (!rtLive()) applyState(s);
+    } catch (e) { $('dot').className = 'dot'; $('boot').style.display = 'block'; $('boot').textContent = 'No internet on this phone? Check your connection.'; }
+  }
+  function applyState(s) {
       $('dot').className = s.online ? 'dot ok' : 'dot';
       $('boot').style.display = s.online ? 'none' : 'block';
       if (!s.online) $('boot').textContent = 'Studio is not connected. Is it open and online?';
@@ -320,7 +391,6 @@
         $('videoName').textContent = s.video.name + ' · ' + (s.video.playing ? 'playing' : 'paused') + (s.video.duration ? ' · ' + t(s.video.time) + ' / ' + t(s.video.duration) : '');
       }
       renderLive(s.live || {});
-    } catch (e) { $('dot').className = 'dot'; $('boot').style.display = 'block'; $('boot').textContent = 'No internet on this phone? Check your connection.'; }
   }
 
   // ── Live Mode card ──
@@ -401,7 +471,9 @@
     if (pm && pm.active) stopPhoneMic(true); else send('listen-stop');
   }
   // check often while listening so a heard verse shows up here quickly
-  (function loop() { poll().finally(() => setTimeout(loop, listening ? 900 : 2000)); })();
+  // (on the live channel this only checks the channel is still healthy; no website calls)
+  (function loop() { rtCheck(); poll().finally(() => setTimeout(loop, !rtLive() && listening ? 900 : 2000)); })();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { rtHello(); poll(); } });
 </script>
 </body>
 </html>

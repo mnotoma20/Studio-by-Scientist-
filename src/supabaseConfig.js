@@ -325,4 +325,4 @@ const auth = {
   }
 };
 
-module.exports = { supabase, auth, setSessionPersistence };
+module.exports = { supabase, auth, setSessionPersistence, SUPABASE_URL, SUPABASE_ANON_KEY };
