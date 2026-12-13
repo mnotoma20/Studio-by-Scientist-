@@ -29,6 +29,40 @@
   .follow { font-size: 14px; color: #f9a8d4; min-height: 18px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { padding: 10px 14px; font-size: 14px; border-radius: 999px; background: #2d2d4a; font-weight: 600; }
+  [hidden] { display: none !important; }
+  .live .follow:empty { display: none; }
+  .live { gap: 12px; background: linear-gradient(160deg, rgba(139,92,246,0.16), rgba(236,72,153,0.07)), #15122b; border-color: rgba(167,139,250,.3); }
+  .lm-head { display: flex; justify-content: space-between; align-items: center; }
+  .lm-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.07); color: #c9c3ec; }
+  .lm-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; }
+  .lm-pill.on { background: rgba(239,68,68,0.18); color: #fecaca; }
+  .lm-pill.on .lm-dot { background: #ef4444; box-shadow: 0 0 0 0 rgba(239,68,68,.7); animation: lmPulse 1.4s infinite; }
+  @keyframes lmPulse { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,.7); } 70% { box-shadow: 0 0 0 9px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+  .lm-suggest { border-radius: 14px; padding: 14px; background: linear-gradient(135deg, rgba(139,92,246,0.35), rgba(236,72,153,0.22)); border: 1px solid rgba(196,181,253,0.6); box-shadow: 0 0 28px rgba(139,92,246,0.35); display: flex; flex-direction: column; gap: 8px; animation: lmIn .25s ease-out; }
+  .lm-suggest.story { background: linear-gradient(135deg, rgba(245,158,11,0.3), rgba(236,72,153,0.15)); border-color: rgba(252,211,77,0.6); box-shadow: 0 0 28px rgba(245,158,11,0.3); }
+  @keyframes lmIn { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .lm-sg-label { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; color: #e9d5ff; }
+  .lm-suggest.story .lm-sg-label { color: #fde68a; }
+  .lm-sg-ref { font-size: 24px; font-weight: 800; }
+  .lm-sg-text { font-size: 14px; line-height: 1.45; color: #ede9fe; max-height: 84px; overflow: hidden; }
+  .lm-show { background: linear-gradient(135deg, #ec4899, #a78bfa); font-size: 20px; }
+  .lm-hear { border-radius: 12px; padding: 10px 12px; background: rgba(0,0,0,0.25); }
+  .lm-hear-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af; margin-bottom: 4px; }
+  .lm-meter { width: 70px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .lm-meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #22c55e, #a3e635); transition: width .1s; }
+  .lm-words { font-size: 15px; line-height: 1.4; color: #e5e7eb; white-space: nowrap; overflow: hidden; direction: rtl; text-align: left; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%); mask-image: linear-gradient(90deg, transparent, #000 22%); }
+  .lm-words span { direction: ltr; unicode-bidi: bidi-override; }
+  .lm-start { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lm-start .listen { font-size: 16px; padding: 18px 6px; }
+  .lm-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px; cursor: pointer; }
+  .lm-switch b { display: block; font-size: 15px; }
+  .lm-switch em { display: block; font-style: normal; font-size: 12px; color: #9ca3af; margin-top: 2px; }
+  .lm-switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .lm-switch i { flex-shrink: 0; position: relative; width: 50px; height: 30px; border-radius: 999px; background: #3b3a55; transition: background .2s; }
+  .lm-switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .lm-switch input:checked + i { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+  .lm-switch input:checked + i::after { transform: translateX(20px); }
+  .lm-recent small { display: block; margin-bottom: 8px; }
   #boot { color: #9ca3af; font-size: 13px; text-align: center; }
   .msg { text-align: center; font-size: 13px; color: #9ca3af; min-height: 18px; }
   .msg.err { color: #fca5a5; }
@@ -61,13 +95,42 @@
     <input id="ref-in" placeholder="John 3:16" autocapitalize="words" autocomplete="off" enterkeyhint="go">
     <button type="submit">Show</button>
   </form>
-  <div class="live">
-    <small>Live Mode (AI listening)</small>
-    <button class="listen" id="listenBtn" onclick="toggleListen()">🎙 Start listening</button>
-    <button class="listen" id="phoneBtn" onclick="togglePhoneMic()">📱 Listen with this phone</button>
-    <div class="follow" id="phoneNote"></div>
+  <div class="live" id="liveCard">
+    <div class="lm-head">
+      <small>Live Mode</small>
+      <span class="lm-pill" id="lmPill"><span class="lm-dot"></span><span id="lmPillText">Off</span></span>
+    </div>
+
+    <!-- a verse waiting for a yes (Ask first mode, or a Bible story) -->
+    <div class="lm-suggest" id="lmSuggest" hidden>
+      <div class="lm-sg-label" id="lmSgLabel">HEARD A SCRIPTURE</div>
+      <div class="lm-sg-ref" id="lmSgRef"></div>
+      <div class="lm-sg-text" id="lmSgText"></div>
+      <div class="row">
+        <button class="lm-show" onclick="answerSuggest('suggest-show')">Show it</button>
+        <button onclick="answerSuggest('suggest-skip')">Skip</button>
+      </div>
+    </div>
+
+    <div class="lm-hear" id="lmHear" hidden>
+      <div class="lm-hear-top"><span>Hearing</span><span class="lm-meter" id="lmMeter" hidden><i id="lmLevel"></i></span></div>
+      <div class="lm-words" id="lmWords">…</div>
+    </div>
     <div class="follow" id="follow"></div>
-    <div class="chips" id="chips"></div>
+
+    <div class="lm-start" id="lmStart">
+      <button class="listen" id="listenBtn" onclick="toggleListen()">🎙 Computer mic</button>
+      <button class="listen" id="phoneBtn" onclick="togglePhoneMic()">📱 This phone</button>
+    </div>
+    <button class="listen on" id="lmStop" onclick="stopAnyListening()" hidden>⏹ Stop listening</button>
+    <div class="follow" id="phoneNote"></div>
+
+    <label class="lm-switch"><span><b>Show verses by itself</b><em id="lmAutoNote">Off: each verse waits for you to tap Show</em></span>
+      <input type="checkbox" id="lmAuto" onchange="setLiveSwitch('live-auto', this)"><i></i></label>
+    <label class="lm-switch"><span><b>Follow the reading</b><em>Moves to the next verse as it is read out</em></span>
+      <input type="checkbox" id="lmAdvance" onchange="setLiveSwitch('live-advance', this)"><i></i></label>
+
+    <div class="lm-recent" id="lmRecentBox" hidden><small>Shown recently · tap to show again</small><div class="chips" id="chips"></div></div>
   </div>
   <div class="msg" id="msg"></div>
   <div id="boot">Connecting to Studio...</div>
@@ -174,7 +237,13 @@
       const src = ctx.createMediaStreamSource(stream);
       const mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination);
       let pending = [], pendingLen = 0;
+      let lvl = 0, lvlAt = 0;
       const onAudio = (f32) => {
+        // little level meter so the operator can see the phone is hearing the pastor
+        let sum = 0; for (let i = 0; i < f32.length; i += 4) sum += f32[i] * f32[i];
+        lvl = Math.max(lvl * 0.92, Math.sqrt(sum / Math.max(1, f32.length / 4)));
+        const t = Date.now();
+        if (t - lvlAt > 90) { lvlAt = t; const el = $('lmLevel'); if (el) el.style.width = Math.min(100, Math.round(lvl * 420)) + '%'; }
         if (!pm || !pm.ws || pm.ws.readyState !== 1) return;
         const a = pmResample(f32, ctx.sampleRate);
         pending.push(a); pendingLen += a.length;
@@ -199,7 +268,7 @@
       src.connect(pm.node); pm.node.connect(mute);
       pm.timer = setInterval(pmSendText, 300);
       try { if (navigator.wakeLock) pm.wake = await navigator.wakeLock.request('screen'); } catch (_) { /* optional */ }
-      $('phoneBtn').className = 'listen on'; $('phoneBtn').textContent = '⏹ Stop listening with phone';
+      poll();   // swap to the "Stop listening" button and the hearing line
       pmNote('Listening with this phone — keep this page open and the screen on');
     } catch (e) {
       const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
@@ -220,7 +289,7 @@
     try { if (m.wake) m.wake.release(); } catch (_) {}
     if (m.buf) { try { await fetch('/api/remote/text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: S, text: m.buf }) }); } catch (_) {} }
     if (tellStudio !== false) { try { await post({ cmd: 'phone-listen-stop' }); } catch (_) {} }
-    $('phoneBtn').className = 'listen'; $('phoneBtn').textContent = '📱 Listen with this phone';
+    poll();
     if (tellStudio !== false) pmNote('');
   }
   function togglePhoneMic() { if (pm && pm.active) { stopPhoneMic(true); } else startPhoneMic(); }
@@ -250,22 +319,89 @@
         const t = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
         $('videoName').textContent = s.video.name + ' · ' + (s.video.playing ? 'playing' : 'paused') + (s.video.duration ? ' · ' + t(s.video.time) + ' / ' + t(s.video.duration) : '');
       }
-      const l = s.live || {};
-      listening = !!l.listening;
-      pmCheck(l);
-      $('listenBtn').className = 'listen' + (listening ? ' on' : '');
-      $('listenBtn').textContent = listening ? '⏹ Stop listening' : '🎙 Start listening';
-      $('follow').textContent = listening && l.following ? 'Following: ' + l.following : '';
-      $('chips').innerHTML = '';
-      (l.recent || []).forEach((r) => {
-        const b = document.createElement('button');
-        b.className = 'chip'; b.textContent = r;
-        b.onclick = () => { $('ref-in').value = r; sendVerse(); };
-        $('chips').appendChild(b);
-      });
+      renderLive(s.live || {});
     } catch (e) { $('dot').className = 'dot'; $('boot').style.display = 'block'; $('boot').textContent = 'No internet on this phone? Check your connection.'; }
   }
-  poll(); setInterval(poll, 2000);
+
+  // ── Live Mode card ──
+  let lastSuggestAt = 0, answeredAt = 0;
+  const switchBusy = {};   // a switch the user just flipped: don't let a slightly old state flip it back
+  function renderLive(l) {
+    listening = !!l.listening;
+    pmCheck(l);
+    const mine = !!(pm && pm.active);
+    // while listening, Live Mode is the main job: lift its card up under "On screen now"
+    const card = $('liveCard'), nowBox = document.querySelector('.now'), form = document.querySelector('form.verse');
+    const want = (listening || mine) ? nowBox : form;
+    if (card.previousElementSibling !== want) want.after(card);
+    $('lmPill').className = 'lm-pill' + (listening ? ' on' : '');
+    $('lmPillText').textContent = !listening ? 'Off' : (l.phone ? (mine ? 'Listening · this phone' : 'Listening · a phone') : 'Listening · computer');
+    $('lmStart').hidden = listening || mine;
+    $('lmStop').hidden = !(listening || mine);
+    $('lmHear').hidden = !listening;
+    $('lmMeter').hidden = !mine;
+    if (listening) {
+      const words = (l.heard || '').slice(-110);
+      $('lmWords').innerHTML = '';
+      const sp = document.createElement('span'); sp.textContent = words || 'Waiting for the first words…';
+      $('lmWords').appendChild(sp);
+    }
+    $('follow').textContent = listening && l.following ? 'Following: ' + l.following : '';
+
+    const sg = l.suggest;
+    if (sg && sg.at && sg.at !== answeredAt) {
+      if (sg.at !== lastSuggestAt) { lastSuggestAt = sg.at; if (navigator.vibrate) navigator.vibrate([40, 60, 40]); }
+      $('lmSuggest').className = 'lm-suggest' + (sg.story ? ' story' : '');
+      $('lmSgLabel').textContent = sg.story ? 'SOUNDS LIKE A BIBLE STORY' : 'HEARD A SCRIPTURE';
+      $('lmSgRef').textContent = sg.ref || '';
+      $('lmSgText').textContent = sg.text ? '“' + sg.text + (sg.text.length >= 220 ? '…' : '') + '”' : '';
+      $('lmSuggest').hidden = false;
+    } else {
+      $('lmSuggest').hidden = true;
+    }
+
+    const now = Date.now();
+    if (!(switchBusy.auto > now)) $('lmAuto').checked = l.auto !== false;
+    if (!(switchBusy.advance > now)) $('lmAdvance').checked = l.advance !== false;
+    $('lmAutoNote').textContent = $('lmAuto').checked ? 'On: verses go up the moment they are heard' : 'Off: each verse waits for you to tap Show';
+
+    const recent = l.recent || [];
+    $('lmRecentBox').hidden = !recent.length;
+    $('chips').innerHTML = '';
+    recent.forEach((r) => {
+      const b = document.createElement('button');
+      b.className = 'chip'; b.textContent = r;
+      b.onclick = () => { $('ref-in').value = r; sendVerse(); };
+      $('chips').appendChild(b);
+    });
+  }
+  async function answerSuggest(cmd) {
+    if (navigator.vibrate) navigator.vibrate(15);
+    const at = lastSuggestAt;
+    answeredAt = at; $('lmSuggest').hidden = true;   // feels instant; comes back if it failed
+    try {
+      const r = await post({ cmd, ref: String(at) });
+      if (r.success) say(cmd === 'suggest-show' ? '✓ On screen' : 'Skipped');
+      else { answeredAt = 0; say(r.error || 'Could not do that', true); }
+    } catch (e) { answeredAt = 0; say('Lost connection to Studio', true); }
+    poll();
+  }
+  async function setLiveSwitch(cmd, el) {
+    if (navigator.vibrate) navigator.vibrate(10);
+    const key = cmd === 'live-auto' ? 'auto' : 'advance';
+    switchBusy[key] = Date.now() + 4000;
+    if (key === 'auto') $('lmAutoNote').textContent = el.checked ? 'On: verses go up the moment they are heard' : 'Off: each verse waits for you to tap Show';
+    try {
+      const r = await post({ cmd, ref: el.checked ? 'on' : 'off' });
+      if (!r.success) { el.checked = !el.checked; say(r.error || 'Could not change that', true); }
+    } catch (e) { el.checked = !el.checked; say('Lost connection to Studio', true); }
+    switchBusy[key] = Date.now() + 1500;
+  }
+  function stopAnyListening() {
+    if (pm && pm.active) stopPhoneMic(true); else send('listen-stop');
+  }
+  // check often while listening so a heard verse shows up here quickly
+  (function loop() { poll().finally(() => setTimeout(loop, listening ? 900 : 2000)); })();
 </script>
 </body>
 </html>

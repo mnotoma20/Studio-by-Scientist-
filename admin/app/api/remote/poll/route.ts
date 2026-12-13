@@ -30,7 +30,8 @@ export async function POST(request: NextRequest) {
 
   // `hold`: while the phone is feeding Live Mode its words must reach the app at once, so instead of
   // answering "nothing yet" the request waits (up to ~2.5 s) and answers the moment a command arrives.
-  const holdUntil = body.hold ? Date.now() + 2500 : 0
+  // Kept short so the state the app publishes (a verse waiting for a yes, the words heard) stays fresh.
+  const holdUntil = body.hold ? Date.now() + 1200 : 0
   let fresh: { id: number; cmd: string; ref: string }[] = []
   for (;;) {
     const { data: pending } = await supabase.from('remote_commands').select('id, cmd, ref, created_at')

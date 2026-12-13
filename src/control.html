@@ -4321,8 +4321,18 @@ function pushRemoteLive() {
       following = 'waiting for a scripture...';
     }
   }
-  ipcRenderer.send('remote-live', { listening: !!isListening, phone: !!phoneAudio, following, recent: recentDetections.slice(0, 5).map(r => r.reference) });
+  const sg = pendingSuggestData;
+  ipcRenderer.send('remote-live', {
+    listening: !!isListening, phone: !!phoneAudio, following,
+    recent: recentDetections.slice(0, 5).map(r => r.reference),
+    auto: !!isAutoMode, advance: !!autoAdvanceEnabled,
+    // what the operator would see on the laptop: the last words heard and a verse waiting for a yes
+    heard: isListening ? fullTranscript.replace(/\s+/g, ' ').trim().slice(-200) : '',
+    suggest: sg ? { ref: sg.reference, text: String(sg.verse?.text || '').replace(/\s+/g, ' ').trim().slice(0, 220), story: !!sg.isStory, at: sg.at || 0 } : null
+  });
 }
+// keep the phone's "hearing" line fresh while listening (the app sends its state about once a second)
+setInterval(() => { if (isListening) pushRemoteLive(); }, 1000);
 
 ipcRenderer.on('remote-command', async (_e, req) => {
   let result;
@@ -4358,6 +4368,25 @@ async function runRemoteCommand({ cmd, ref }) {
   }
   if (cmd === 'live-text') {
     if (phoneAudio && ref) onLiveDelta(ref);
+    return { success: true };
+  }
+  // Live Mode from the phone: answer the "show this verse?" question and flip the two switches
+  if (cmd === 'suggest-show' || cmd === 'suggest-skip') {
+    const sg = pendingSuggestData;
+    if (!sg) return { success: false, error: 'That verse is no longer waiting' };
+    if (ref && String(sg.at || '') !== ref) return { success: false, error: 'A newer verse came in. Check again.' };
+    if (cmd === 'suggest-show') confirmDisplay(); else dismissSuggest();
+    pushRemoteLive();
+    return { success: true };
+  }
+  if (cmd === 'live-auto') {
+    if ((ref === 'on') !== isAutoMode) toggleAutoMode();
+    pushRemoteLive();
+    return { success: true };
+  }
+  if (cmd === 'live-advance') {
+    if ((ref === 'on') !== autoAdvanceEnabled) toggleAutoAdvance();
+    pushRemoteLive();
     return { success: true };
   }
   if (cmd === 'video-toggle') { ipcRenderer.send('video-control', { action: 'toggle' }); return { success: true }; }
@@ -9537,7 +9566,8 @@ function presentDetectedVerse(reference, verse, isStory) {
   }
 
   if (isStory) {
-    pendingSuggestData = { reference, verse, isStory: true };
+    pendingSuggestData = { reference, verse, isStory: true, at: Date.now() };
+    setTimeout(pushRemoteLive, 0);
     document.getElementById('suggestTypeLabel').textContent = '📖 STORY DETECTED';
     document.getElementById('suggestTypeLabel').style.color = '#f59e0b';
     document.getElementById('suggestBanner').style.borderColor = '#f59e0b';
@@ -9549,7 +9579,8 @@ function presentDetectedVerse(reference, verse, isStory) {
     displayVerseAndUpdateState(verse);
     highlightInTranscript(reference);
   } else {
-    pendingSuggestData = { reference, verse, isStory: false };
+    pendingSuggestData = { reference, verse, isStory: false, at: Date.now() };
+    setTimeout(pushRemoteLive, 0);
     document.getElementById('suggestTypeLabel').textContent = 'SCRIPTURE DETECTED';
     document.getElementById('suggestTypeLabel').style.color = '#a78bfa';
     document.getElementById('suggestBanner').style.borderColor = '#a78bfa';
@@ -10346,6 +10377,7 @@ function toggleAutoMode() {
   isAutoMode = !isAutoMode;
   try { localStorage.setItem('autoMode', isAutoMode ? '1' : '0'); } catch (e) { /* storage unavailable */ }
   applyAutoModeUI();
+  pushRemoteLive();
 }
 setTimeout(applyAutoModeUI, 0);
 
@@ -10354,6 +10386,7 @@ function toggleAutoAdvance() {
   document.getElementById('autoAdvanceToggle').style.background = autoAdvanceEnabled ? '#ec4899' : '#374151';
   document.getElementById('autoAdvanceThumb').style.left = autoAdvanceEnabled ? '25px' : '3px';
   if (!autoAdvanceEnabled) stopVerseCompletionTracking();
+  pushRemoteLive();
 }
 
 // ---- SUGGEST MODE ----
@@ -10365,6 +10398,7 @@ function confirmDisplay() {
 
 function dismissSuggest() {
   pendingSuggestData = null;
+  setTimeout(pushRemoteLive, 0);
   const banner = document.getElementById('suggestBanner');
   banner.style.display = 'none';
   banner.style.borderColor = '#a78bfa';
