@@ -14,6 +14,8 @@ export async function middleware(request: NextRequest) {
     request.nextUrl.pathname.startsWith('/api/demo/') ||
     request.nextUrl.pathname.startsWith('/api/site/') ||
     request.nextUrl.pathname === '/remote.html' ||
+    request.nextUrl.pathname.startsWith('/vendor/') || // public scripts the phone remote page loads
+
     request.nextUrl.pathname.startsWith('/billing/')
   ) {
     return NextResponse.next()
