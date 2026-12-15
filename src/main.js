@@ -530,7 +530,7 @@ async function createDisplayWindows() {
 // The verse the operator can highlight words in: a single verse on the main screen. Anything else
 // that takes the screen ends it. The control window shows/hides its Highlight button from this.
 let hlVerse = null;
-const HL_ENDERS = new Set(['show-lyrics', 'show-prayer-combined', 'show-background', 'show-video', 'show-verse-multi', 'show-pptx-slide', 'show-slide-deck-page', 'clear-display']);
+const HL_ENDERS = new Set(['show-lyrics', 'show-prayer-combined', 'show-background', 'show-video', 'show-verse-multi', 'show-pptx-slide', 'show-slide-deck-page', 'clear-display', 'show-point']);
 function setHlVerse(v) {
   hlVerse = v;
   if (controlWindow && !controlWindow.isDestroyed()) controlWindow.webContents.send('onscreen-verse', v);
@@ -796,6 +796,51 @@ ipcMain.on('set-item-theme', (_event, theme) => {
 ipcMain.on('verse-highlight', (_event, d) => {
   if (!hlVerse || !d || String(d.text) !== hlVerse.text || !Array.isArray(d.marks)) return;
   broadcastToDisplays('verse-highlight', { text: hlVerse.text, marks: d.marks.slice(0, 400) });
+});
+
+// Sermon points: one point of the pastor's message on screen ({ label: 'Point 2', text, title })
+ipcMain.on('display-point', (_event, d) => {
+  const label = String((d && d.label) || '').slice(0, 60);
+  const text = String((d && d.text) || '').slice(0, 600);
+  if (!text) return;
+  remoteShown = { ref: label || 'Sermon point', text: text.slice(0, 240) };
+  broadcastToDisplays('show-point', { label, text, title: String((d && d.title) || '').slice(0, 80) });
+  broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
+});
+ipcMain.handle('get-sermon-points', () => store.get('sermonPoints', { title: '', notes: '', points: [] }));
+ipcMain.handle('set-sermon-points', (_event, v) => {
+  const clean = {
+    title: String((v && v.title) || '').slice(0, 80),
+    notes: String((v && v.notes) || '').slice(0, 20000),
+    points: (Array.isArray(v && v.points) ? v.points : [])
+      .map((p) => ({ label: String((p && p.label) || '').slice(0, 40), text: String((p && p.text) || '').trim().slice(0, 300) }))
+      .filter((p) => p.text).slice(0, 30),
+  };
+  store.set('sermonPoints', clean);
+  return clean;
+});
+// The pastor's notes (any shape: outline, paragraphs, a manuscript) -> the short points to show
+ipcMain.handle('ai-sermon-points', async (_event, notes) => {
+  const text = String(notes || '').trim().slice(0, 12000);
+  if (!text) return { success: false, error: 'Paste the notes first' };
+  try {
+    const r = await aiOpenAI({ kind: 'chat', body: {
+      model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: 'You turn a pastor\'s sermon notes into the points a church shows on its projector while the pastor preaches. '
+          + 'Return JSON: {"title": the sermon title if the notes give one, else "", "points": [{"label": short label such as "Point 1" or the pastor\'s own heading, "text": the point as the pastor would say it, one short line, at most 16 words}]}. '
+          + 'Keep the pastor\'s order and the pastor\'s own wording. Include the main points and key statements the pastor will say out loud. '
+          + 'Leave out Bible references and verse text (those are shown separately), stories, and filler. Usually 3 to 10 points.' },
+        { role: 'user', content: text },
+      ] } });
+    if (r._status !== 200) return { success: false, error: (r.error && (r.error.message || r.error)) || `AI request failed (${r._status})`, upgradeRequired: !!r.upgradeRequired };
+    const out = JSON.parse((r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '{}');
+    const points = (Array.isArray(out.points) ? out.points : []).map((p) => ({ label: String(p.label || '').slice(0, 40), text: String(p.text || '').trim().slice(0, 300) })).filter((p) => p.text);
+    if (!points.length) return { success: false, error: 'No points found in those notes' };
+    return { success: true, title: String(out.title || '').slice(0, 80), points };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
 });
 
 // Live Mode: the church's own phrases that run a command ("church, next one" -> next verse)

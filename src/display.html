@@ -679,6 +679,28 @@ ipcRenderer.on('show-lyrics', (event, lyricsData) => {
 });
 
 
+// A point of the sermon: small label on top ("POINT 2"), the point large, the sermon title under it
+ipcRenderer.on('show-point', (_event, d) => {
+  useItemBackground();
+  hideAllOtherOverlays();
+  resetInlineStyles();
+  welcomeScreen.style.display = 'none';
+  prayerCombinedScreen.classList.remove('active');
+  verseScreen.classList.add('active');
+  try { hideContentBadge(); } catch (_) {}
+  if (!currentDisplayTheme) document.body.style.backgroundImage = '';
+  verseRef.style.display = d.label ? '' : 'none';
+  verseRef.textContent = d.label || '';
+  verseText.textContent = d.text || '';
+  verseTrans.textContent = d.title || '';
+  verseText.dataset.wordCount = String(Math.max(1, (d.text || '').trim().split(/\s+/).filter(Boolean).length));
+  verseText.dataset.lyrics = '1';
+  delete verseText.dataset.userSize;
+  if (currentDisplayTheme) applyThemeColors(currentDisplayTheme);
+  restartContentFade();
+  setTimeout(() => { requestAnimationFrame(() => autoFitContent()); }, 10);
+});
+
 ipcRenderer.on('show-prayer-combined', (event, data) => {
   useItemBackground();
   console.log('🙏 Showing prayer combined:', data);
