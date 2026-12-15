@@ -810,37 +810,43 @@ ipcMain.on('display-point', (_event, d) => {
   broadcastToDisplays('show-point', { label, text, title: String((d && d.title) || '').slice(0, 80), list: !!(d && d.list) });
   broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
 });
-ipcMain.handle('get-sermon-points', () => store.get('sermonPoints', { title: '', notes: '', points: [] }));
+ipcMain.handle('get-sermon-points', () => store.get('sermonPoints', { title: '', notes: '', points: [], scriptures: [] }));
 ipcMain.handle('set-sermon-points', (_event, v) => {
   const clean = {
     title: String((v && v.title) || '').slice(0, 80),
     notes: String((v && v.notes) || '').slice(0, 20000),
     points: (Array.isArray(v && v.points) ? v.points : [])
-      .map((p) => ({ label: String((p && p.label) || '').slice(0, 40), text: String((p && p.text) || '').trim().slice(0, 300) }))
+      .map((p) => ({ label: String((p && p.label) || '').slice(0, 60), text: String((p && p.text) || '').trim().slice(0, 300) }))
       .filter((p) => p.text).slice(0, 30),
+    scriptures: (Array.isArray(v && v.scriptures) ? v.scriptures : []).map((x) => String(x).slice(0, 40)).filter(Boolean).slice(0, 20),
   };
   store.set('sermonPoints', clean);
   return clean;
 });
-// The pastor's notes (any shape: outline, paragraphs, a manuscript) -> the short points to show
+// The pastor's notes (any shape: outline, paragraphs, a manuscript, voice-typed) -> the points to show
+const SERMON_POINTS_PROMPT = 'You turn a pastor\'s sermon notes into the slides a church shows on its projector while the pastor preaches. '
+  + 'Notes are often rough: typed fast on a phone or voice-typed, with typos, missing words and run-on lines. '
+  + 'Rules: '
+  + '1) Keep the pastor\'s order and his own wording, but fix obvious typing and dictation slips (e.g. "Domino over danger" is "Dominion over danger", "so power" is "so powerful"). Never add ideas he did not write. '
+  + '2) Each point is one short slide line, at most 14 words. Tidy a run-on line into the statement he means. '
+  + '3) When several lines sit under a heading or question (e.g. "What does the name cover" followed by items), each item is its own point and its "group" is that heading, written as a short title (e.g. "What the Name Covers"). A point that stands alone has group "". A heading on its own is not a point. '
+  + '4) Leave out Bible references from the point text (they are shown separately) and list them in "scriptures", normalised like "Acts 4:29-30", "Mark 16:17", "1 Corinthians 14:20", "Zechariah 7:5". '
+  + '5) Drop anything that is clearly not part of the sermon: personal reminders, names on their own, shopping or to-do notes, and garbled text that makes no sense. '
+  + 'Return JSON: {"title": the sermon title if given or obvious from the notes, else "", "points": [{"group": "", "text": ""}], "scriptures": [""], "dropped": [lines you left out as not part of the sermon]}.';
 ipcMain.handle('ai-sermon-points', async (_event, notes) => {
   const text = String(notes || '').trim().slice(0, 12000);
   if (!text) return { success: false, error: 'Paste the notes first' };
   try {
     const r = await aiOpenAI({ kind: 'chat', body: {
       model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: 'You turn a pastor\'s sermon notes into the points a church shows on its projector while the pastor preaches. '
-          + 'Return JSON: {"title": the sermon title if the notes give one, else "", "points": [{"label": short label such as "Point 1" or the pastor\'s own heading, "text": the point as the pastor would say it, one short line, at most 16 words}]}. '
-          + 'Keep the pastor\'s order and the pastor\'s own wording. Include the main points and key statements the pastor will say out loud. '
-          + 'Leave out Bible references and verse text (those are shown separately), stories, and filler. Usually 3 to 10 points.' },
-        { role: 'user', content: text },
-      ] } });
+      messages: [{ role: 'system', content: SERMON_POINTS_PROMPT }, { role: 'user', content: text }] } });
     if (r._status !== 200) return { success: false, error: (r.error && (r.error.message || r.error)) || `AI request failed (${r._status})`, upgradeRequired: !!r.upgradeRequired };
     const out = JSON.parse((r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '{}');
-    const points = (Array.isArray(out.points) ? out.points : []).map((p) => ({ label: String(p.label || '').slice(0, 40), text: String(p.text || '').trim().slice(0, 300) })).filter((p) => p.text);
+    const points = (Array.isArray(out.points) ? out.points : [])
+      .map((p) => ({ label: String(p.group || p.label || '').slice(0, 60), text: String(p.text || '').trim().slice(0, 300) })).filter((p) => p.text);
     if (!points.length) return { success: false, error: 'No points found in those notes' };
-    return { success: true, title: String(out.title || '').slice(0, 80), points };
+    const scriptures = (Array.isArray(out.scriptures) ? out.scriptures : []).map((x) => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 20);
+    return { success: true, title: String(out.title || '').slice(0, 80), points, scriptures, dropped: (Array.isArray(out.dropped) ? out.dropped : []).map(String).slice(0, 10) };
   } catch (e) {
     return { success: false, error: e.message };
   }

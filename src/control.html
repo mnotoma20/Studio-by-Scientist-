@@ -1333,6 +1333,12 @@
     .sp-row.live .sp-state { color: #4ade80; }
     .sp-row.next .sp-state { color: #c4b5fd; }
     .sp-modal { width: min(640px, 100%); }
+    .sp-scrips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; }
+    .sp-scrips[hidden] { display: none; }
+    .sp-scrips > span { color: #9ca3af; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-right: 2px; }
+    .sp-scrip { border: 1px solid rgba(250,204,21,.35); background: rgba(250,204,21,.08); color: #fde68a; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .sp-scrip:hover { background: rgba(250,204,21,.18); color: #fff; }
+    .sp-group { color: #4ade80; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; margin: 8px 0 0 4px; }
     .sp-moments { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.06); }
     .sp-moments b { display: block; color: #e5e7eb; font-size: 13px; }
     .sp-moments span { display: block; color: #9ca3af; font-size: 12px; line-height: 1.45; margin-top: 2px; }
@@ -1344,7 +1350,7 @@
     .sp-field input:focus, .sp-field textarea:focus { outline: none; border-color: #a78bfa; }
     .sp-make { display: flex; gap: 8px; align-items: center; padding: 10px 20px 0; flex-wrap: wrap; }
     .sp-make-note { color: #9ca3af; font-size: 12px; }
-    .sp-prow { display: grid; grid-template-columns: 26px 110px 1fr auto; gap: 8px; align-items: center; }
+    .sp-prow { display: grid; grid-template-columns: 26px 170px 1fr auto; gap: 8px; align-items: center; }
     .sp-prow input { background: #0f0f1e; border: 1px solid rgba(167,139,250,.25); color: #fff; border-radius: 8px; padding: 8px 10px; font-size: 13px; min-width: 0; }
     /* ── Pastor's phrases ── */
     .pp-btn { display: inline-flex; align-items: center; gap: 8px; margin: -12px 0 24px; padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(167,139,250,.35); background: rgba(167,139,250,.08); color: #c4b5fd; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -2427,7 +2433,7 @@
           Live Mode &amp; Sermons
           <span class="tab-help-btn" onclick="startTabTour('sermon-notes')" title="How this tab works">?</span>
         </h2>
-        <p style="color: #6b7280; margin: 4px 0 0 0; font-size: 12px;">Powered by Claude AI</p>
+        <p style="color: #6b7280; margin: 4px 0 0 0; font-size: 12px;">Scriptures, sermon points and strong moments go on screen as the pastor preaches</p>
       </div>
     </div>
 
@@ -2692,6 +2698,7 @@
           </span>
         </div>
         <div id="spEmpty" class="sp-empty">As the pastor preaches each point, it goes up on the screen as a slide. Upload his notes (Word, PDF or a photo) so Studio knows the points, or use strong moments below with no notes at all.</div>
+        <div id="spScrips" class="sp-scrips" hidden></div>
         <div id="spList" class="sp-list"></div>
         <div class="sp-moments">
           <div><b>Strong moments</b><span id="mmState">Listens for "how to…", "3 ways to…", "first… second…", "write this down", a line said twice, and puts it up as a slide. No notes needed.</span></div>
@@ -11365,7 +11372,13 @@ async function loadSermonPoints() {
   renderSermonCard();
 }
 loadSermonPoints();
-const spLabel = (i) => (sermon.points[i] && sermon.points[i].label) || `Point ${i + 1}`;
+// a point's label: its own heading; plain "Point 3" only for notes that are a simple numbered list
+function spLabel(i) {
+  const p = sermon.points[i];
+  if (p && p.label) return p.label;
+  if (sermon.points.some((x) => x.label)) return '';
+  return `Point ${i + 1}`;
+}
 function renderSermonCard() {
   const list = document.getElementById('spList');
   if (!list) return;
@@ -11375,7 +11388,15 @@ function renderSermonCard() {
   document.getElementById('spEditLabel').textContent = has ? 'Edit' : "Add the pastor's notes";
   list.innerHTML = '';
   const nextIdx = sermon.points.findIndex((_, i) => i > spOnScreen && !spShownAt[i]);
+  const sc = document.getElementById('spScrips');
+  const scr = (has && sermon.scriptures) || [];
+  sc.hidden = !scr.length;
+  sc.innerHTML = scr.length ? '<span>IN THE NOTES</span>' : '';
+  scr.forEach((ref) => { const b = document.createElement('button'); b.className = 'sp-scrip'; b.textContent = ref; b.title = 'Show ' + ref + ' now'; b.onclick = () => showNotesScripture(ref); sc.appendChild(b); });
+  let lastGroup = null;
   sermon.points.forEach((p, i) => {
+    const g = spGroup(i);
+    if (g !== lastGroup) { lastGroup = g; if (g) { const h = document.createElement('div'); h.className = 'sp-group'; h.textContent = g; list.appendChild(h); } }
     const row = document.createElement('button');
     const live = i === spOnScreen, done = !!spShownAt[i] && !live, next = i === nextIdx && !live;
     row.className = 'sp-row' + (live ? ' live' : done ? ' done' : next ? ' next' : '');
@@ -11383,17 +11404,36 @@ function renderSermonCard() {
     row.onclick = () => showSermonPoint(i);
     const num = document.createElement('span'); num.className = 'sp-num'; num.textContent = i + 1;
     const body = document.createElement('span');
-    if (p.label && !/^point\s*\d+$/i.test(p.label)) { const sm = document.createElement('small'); sm.textContent = p.label; body.appendChild(sm); }
+    if (p.label && !spGroup(i) && !/^point\s*\d+$/i.test(p.label)) { const sm = document.createElement('small'); sm.textContent = p.label; body.appendChild(sm); }
     body.appendChild(document.createTextNode(p.text));
     const st = document.createElement('span'); st.className = 'sp-state'; st.textContent = live ? 'ON SCREEN' : done ? 'Shown ✓' : next ? 'Up next' : '';
     row.append(num, body, st);
     list.appendChild(row);
   });
 }
+// points that share a heading ("What the Name Covers") are one list that builds as they are preached
+function spGroup(i) {
+  const l = sermon.points[i] && sermon.points[i].label;
+  if (!l || /^point\s*\d+$/i.test(l)) return '';
+  return sermon.points.filter((p) => p.label === l).length >= 2 ? l : '';
+}
+function showNotesScripture(ref) {
+  const input = document.getElementById('liveSearchInput');
+  if (!input) return;
+  input.value = ref;
+  liveManualSearch();
+}
 function showSermonPoint(i) {
   const p = sermon.points[i];
   if (!p) return;
-  ipcRenderer.send('display-point', { label: spLabel(i), text: p.text, title: sermon.title || '' });
+  const g = spGroup(i);
+  if (g) {
+    const idx = sermon.points.map((x, k) => (x.label === g ? k : -1)).filter((k) => k >= 0);
+    const upTo = idx.filter((k) => k <= i);
+    const items = upTo.slice(-5);
+    const first = upTo.length - items.length;
+    ipcRenderer.send('display-point', { label: g, text: items.map((k, n) => `${first + n + 1}. ${sermon.points[k].text}`).join('\n'), title: sermon.title || '', list: true });
+  } else ipcRenderer.send('display-point', { label: spLabel(i), text: p.text, title: sermon.title || '' });
   spOnScreen = i; spShownAt[i] = Date.now();
   renderSermonCard();
   try { highlightInTranscript(`📌 ${spLabel(i)}`); } catch (_) {}
@@ -11454,7 +11494,7 @@ function spStep(d) {
 ipcRenderer.on('onscreen-verse', (_e, v) => { if (v && spOnScreen >= 0) { spOnScreen = -1; renderSermonCard(); } });
 
 function openSermonEditor() {
-  spDraft = { title: sermon.title || '', notes: sermon.notes || '', points: sermon.points.map((p) => ({ ...p })) };
+  spDraft = { title: sermon.title || '', notes: sermon.notes || '', points: sermon.points.map((p) => ({ ...p })), scriptures: (sermon.scriptures || []).slice() };
   const wrap = document.createElement('div');
   wrap.className = 'pp-backdrop'; wrap.id = 'spBackdrop';
   wrap.innerHTML = `<div class="pp-modal sp-modal" role="dialog" aria-label="Sermon points">
@@ -11495,7 +11535,7 @@ function renderSpDraft(focusLast) {
   spDraft.points.forEach((p, i) => {
     const row = document.createElement('div'); row.className = 'sp-prow';
     const n = document.createElement('span'); n.className = 'sp-num'; n.textContent = i + 1;
-    const lab = document.createElement('input'); lab.value = p.label || ''; lab.placeholder = `Point ${i + 1}`; lab.maxLength = 40; lab.title = 'Small label above the point';
+    const lab = document.createElement('input'); lab.value = p.label || ''; lab.placeholder = 'Heading (optional)'; lab.maxLength = 60; lab.title = 'Points with the same heading show as one list that builds as they are preached';
     lab.oninput = () => { p.label = lab.value; };
     const tx = document.createElement('input'); tx.value = p.text; tx.placeholder = 'The point, as the pastor will say it'; tx.maxLength = 300;
     tx.oninput = () => { p.text = tx.value; };
@@ -11523,9 +11563,11 @@ async function makeSermonPoints() {
   if (!document.getElementById('spPointsIn')) return;
   if (r.success) {
     spDraft.points = r.points;
+    spDraft.scriptures = r.scriptures || [];
     const ti = document.getElementById('spTitleIn');
     if (r.title && !ti.value.trim()) ti.value = r.title;
-    note.textContent = `${r.points.length} points. Change anything you like.`;
+    note.textContent = `${r.points.length} points${spDraft.scriptures.length ? `, ${spDraft.scriptures.length} scriptures ready to tap (${spDraft.scriptures.join(', ')})` : ''}.`
+      + (r.dropped && r.dropped.length ? ` Left out ${r.dropped.length} ${r.dropped.length === 1 ? 'line' : 'lines'} that ${r.dropped.length === 1 ? "isn't" : "aren't"} part of the sermon: “${r.dropped.join('”, “')}”.` : '') + ' Change anything you like.';
     renderSpDraft();
   } else {
     linesToPoints();
@@ -11535,7 +11577,7 @@ async function makeSermonPoints() {
 function closeSermonEditor() { const b = document.getElementById('spBackdrop'); if (b) b.remove(); spDraft = null; }
 async function saveSermonPoints() {
   const v = { title: document.getElementById('spTitleIn').value.trim(), notes: document.getElementById('spNotesIn').value,
-    points: spDraft.points.map((p) => ({ label: (p.label || '').trim(), text: (p.text || '').trim() })).filter((p) => p.text) };
+    points: spDraft.points.map((p) => ({ label: (p.label || '').trim(), text: (p.text || '').trim() })).filter((p) => p.text), scriptures: spDraft.scriptures || [] };
   try { sermon = await ipcRenderer.invoke('set-sermon-points', v); } catch (_) { sermon = v; }
   closeSermonEditor();
   spOnScreen = -1; spShownAt = {};
@@ -13396,7 +13438,8 @@ const TAB_TOURS = {
     { target: '[onclick="displayLyrics()"]', title: 'Display a section', body: 'Click any section, then Display Lyrics to put it on screen.' },
   ],
   'sermon-notes': [
-    { target: '#liveModeTab', title: 'Switch to Live Mode', body: 'Prep Mode is for writing notes ahead of time; Live Mode listens during the actual sermon.' },
+    { target: '#apCard', title: 'Autopilot', body: 'No one on the media desk? Turn on Autopilot and Studio puts scriptures, sermon points and worship lyrics up by itself.' },
+    { target: '#spCard', title: 'Sermon points', body: 'Upload the pastor’s notes (Word, PDF or a photo). Each point goes up as a slide the moment he preaches it. No notes? Strong moments catches lists and key lines on its own.' },
     { target: '#micBtn', title: 'Start listening', body: 'Tap the mic to begin. Speech is transcribed continuously while it’s live.' },
     { target: '#autoModeToggle', title: 'Suggest vs. Auto', body: 'Suggest shows a confirmation banner before displaying a detected verse; Auto puts it on screen immediately, no tap needed.' },
     { target: '#suggestBanner', title: 'When a verse is caught', body: 'As soon as a reference is spoken, it’s detected and offered here — one tap sends it live.' },
@@ -13405,7 +13448,7 @@ const TAB_TOURS = {
 
 const TAB_TOUR_LABELS = {
   bible: 'Bible', themes: 'Themes', backgrounds: 'Backgrounds',
-  schedule: 'Schedule', songs: 'Songs', 'sermon-notes': 'AI Sermon Notes',
+  schedule: 'Schedule', songs: 'Songs', 'sermon-notes': 'Live Mode',
 };
 
 let _tourSteps = null;
