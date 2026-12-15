@@ -118,6 +118,7 @@
     ['Remember for this schedule item', 'Recordar para este elemento del programa', 'Mémoriser pour cet élément du programme', 'Lembrar para este item da programação'],
     // live mode
     ['Live Mode', 'Modo en vivo', 'Mode direct', 'Modo ao vivo'],
+    ['Live Mode & Sermons', 'Modo en vivo y sermones', 'Mode direct et prédications', 'Modo ao vivo e sermões'],
     ['Live Voice Detection', 'Detección de voz en vivo', 'Détection vocale en direct', 'Detecção de voz ao vivo'],
     ['Listening for scripture', 'Escuchando pasajes bíblicos', "À l'écoute des passages bibliques", 'Ouvindo passagens bíblicas'],
     ['Click mic to start listening', 'Haz clic en el micrófono para empezar a escuchar', 'Cliquez sur le micro pour écouter', 'Clique no microfone para começar a ouvir'],

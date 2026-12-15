@@ -46,6 +46,25 @@
       ipcRenderer.send('pdf-rendered', { success: false, error: err.message });
     }
   });
+  // Text of every page (for reading sermon notes); empty for scanned PDFs
+  ipcRenderer.on('pdf-text', async (_e, { pdfPath }) => {
+    try {
+      const data = new Uint8Array(fs.readFileSync(pdfPath));
+      const pdf = await pdfjsLib.getDocument({ data }).promise;
+      const pages = [];
+      for (let i = 1; i <= Math.min(pdf.numPages, 40); i++) {
+        const page = await pdf.getPage(i);
+        const tc = await page.getTextContent();
+        let line = '', out = '';
+        for (const it of tc.items) { line += it.str; if (it.hasEOL) { out += line + '\n'; line = ''; } else if (it.str && !/\s$/.test(it.str)) line += ' '; }
+        pages.push((out + line).trim());
+        page.cleanup();
+      }
+      ipcRenderer.send('pdf-texted', { success: true, text: pages.join('\n\n'), pages: pdf.numPages });
+    } catch (err) {
+      ipcRenderer.send('pdf-texted', { success: false, error: err.message });
+    }
+  });
 </script>
 </body>
 </html>

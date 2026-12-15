@@ -693,6 +693,17 @@ ipcRenderer.on('show-point', (_event, d) => {
   verseRef.textContent = d.label || '';
   verseText.textContent = d.text || '';
   verseTrans.textContent = d.title || '';
+  // a list that builds as the pastor preaches reads best left-aligned, as one block in the middle
+  if (d.list && /\n/.test(d.text || '')) {
+    verseText.style.textAlign = 'left'; verseText.style.display = 'inline-block'; verseText.style.maxWidth = '92%';
+    verseText.textContent = '';
+    (d.text || '').split('\n').forEach((line) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'padding-left:1.15em;text-indent:-1.15em;';   // wrapped words line up after the number
+      row.textContent = line;
+      verseText.appendChild(row);
+    });
+  }
   verseText.dataset.wordCount = String(Math.max(1, (d.text || '').trim().split(/\s+/).filter(Boolean).length));
   verseText.dataset.lyrics = '1';
   delete verseText.dataset.userSize;
@@ -1435,6 +1446,9 @@ function applyThemeColors(themeData) {
       if (el) { el.style.fontSize = ''; el.style.color = ''; }
     });
     document.getElementById('content').style.transform = '';
+    // a sermon-moment list lays itself out left-aligned; everything else is centered as usual
+    const vt = document.getElementById('verseText');
+    if (vt) { vt.style.textAlign = ''; vt.style.display = ''; vt.style.maxWidth = ''; }
   }
 
   // ---- Operator-positioned text box ----

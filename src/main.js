@@ -807,7 +807,7 @@ ipcMain.on('display-point', (_event, d) => {
   if (!text) return;
   remoteShown = { ref: label || 'Sermon point', text: text.slice(0, 240) };
   screenNow({ kind: 'point', ref: label || 'Sermon point', text, title: String((d && d.title) || '') });
-  broadcastToDisplays('show-point', { label, text, title: String((d && d.title) || '').slice(0, 80) });
+  broadcastToDisplays('show-point', { label, text, title: String((d && d.title) || '').slice(0, 80), list: !!(d && d.list) });
   broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
 });
 ipcMain.handle('get-sermon-points', () => store.get('sermonPoints', { title: '', notes: '', points: [] }));
@@ -960,6 +960,111 @@ ipcMain.handle('cong-show-qr', async () => {
   return { success: true };
 });
 app.on('before-quit', () => { congregation.stop(); });
+
+// ── Sermon notes from a file: Word, PDF, text, or a photo / scan of the notes ──
+async function pdfText(pdfPath) {
+  await ensurePdfRenderer();
+  return new Promise((resolve, reject) => {
+    ipcMain.once('pdf-texted', (_e, res) => (res && res.success ? resolve(res.text || '') : reject(new Error((res && res.error) || 'Could not read the PDF'))));
+    pdfRendererWin.webContents.send('pdf-text', { pdfPath });
+  });
+}
+function docxText(buf) {
+  const JSZip = require('jszip');
+  return JSZip.loadAsync(buf).then(async (zip) => {
+    const f = zip.file('word/document.xml');
+    if (!f) throw new Error('That Word file could not be opened');
+    const xml = await f.async('string');
+    return xml.replace(/<w:tab\/>/g, ' ').replace(/<w:p[ >]/g, '\n<w:p>').replace(/<[^>]+>/g, '')
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ')
+      .replace(/[ \t]+/g, ' ').replace(/\n +/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  });
+}
+// Photos and scanned pages: the AI reads them (printed or handwritten)
+async function readNotesImages(jpegs) {
+  const content = [{ type: 'text', text: 'These are photos or scans of a pastor\'s sermon notes. Write out all the text exactly as it is, keeping the order, headings, numbering and line breaks. Do not add anything. If something is unreadable, skip it.' }]
+    .concat(jpegs.slice(0, 4).map((b64) => ({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b64, detail: 'high' } })));
+  const r = await aiOpenAI({ kind: 'chat', body: { model: 'gpt-4o-mini', temperature: 0, messages: [{ role: 'user', content }] } });
+  if (r._status !== 200) throw new Error((r.error && (r.error.message || r.error)) || `Could not read the picture (${r._status})`);
+  return String(r.choices[0].message.content || '').trim();
+}
+function imageFileToJpeg(file) {
+  const { nativeImage } = require('electron');
+  let p = file;
+  if (/\.(heic|heif)$/i.test(file)) {
+    if (process.platform !== 'darwin') throw new Error('iPhone photos (.heic) can only be read on a Mac. Save it as a JPG first.');
+    p = path.join(app.getPath('temp'), 'notes-' + Date.now() + '.jpg');
+    require('child_process').execFileSync('sips', ['-s', 'format', 'jpeg', file, '--out', p], { stdio: 'ignore' });
+  }
+  let img = nativeImage.createFromPath(p);
+  if (img.isEmpty()) throw new Error('That picture could not be opened');
+  const { width } = img.getSize();
+  if (width > 1600) img = img.resize({ width: 1600, quality: 'best' });
+  return img.toJPEG(82).toString('base64');
+}
+async function readNotesFile(file) {
+  const ext = path.extname(file).toLowerCase().slice(1);
+  const name = path.basename(file);
+  if (['txt', 'md', 'text'].includes(ext)) return { text: fs.readFileSync(file, 'utf8'), name };
+  if (ext === 'docx') return { text: await docxText(fs.readFileSync(file)), name };
+  if (ext === 'doc') throw new Error('Old .doc files can\'t be read. Open it in Word and save as .docx, or as a PDF.');
+  if (ext === 'pdf') {
+    const t = await pdfText(file);
+    if (t.replace(/\s/g, '').length > 40) return { text: t, name };
+    // a scanned PDF: read the first pages as pictures
+    const { images } = await renderPdfToImages(file, 1.6);
+    const { nativeImage } = require('electron');
+    const jpegs = images.slice(0, 4).map((u) => nativeImage.createFromDataURL(u).toJPEG(80).toString('base64'));
+    return { text: await readNotesImages(jpegs), name, read: 'scan' };
+  }
+  if (['jpg', 'jpeg', 'png', 'heic', 'heif', 'webp'].includes(ext)) return { text: await readNotesImages([imageFileToJpeg(file)]), name, read: 'photo' };
+  throw new Error('Studio can read Word (.docx), PDF, text files and photos of the notes.');
+}
+ipcMain.handle('read-sermon-notes-file', async (_event, givenPath) => {
+  let file = givenPath;
+  if (!file) {
+    const pick = await dialog.showOpenDialog(controlWindow, {
+      title: "Open the pastor's notes",
+      filters: [{ name: 'Notes', extensions: ['docx', 'pdf', 'txt', 'md', 'jpg', 'jpeg', 'png', 'heic', 'webp'] }, { name: 'All files', extensions: ['*'] }],
+      properties: ['openFile'],
+    });
+    if (pick.canceled || !pick.filePaths[0]) return { success: false, cancelled: true };
+    file = pick.filePaths[0];
+  }
+  try {
+    const r = await readNotesFile(String(file));
+    const text = String(r.text || '').trim();
+    if (!text) return { success: false, error: 'No words found in that file.' };
+    return { success: true, text: text.slice(0, 20000), filename: r.name, read: r.read || 'file' };
+  } catch (e) { return { success: false, error: e.message }; }
+});
+
+// ── Strong moments: no notes, the pastor's key statements become slides as he preaches ──
+// The app spots the cue words ("three ways to…", "first…", "write this down", a line said twice);
+// the AI decides if it really is a point to remember and words the slide in the pastor's words.
+ipcMain.handle('ai-moment', async (_event, d) => {
+  const kind = ['list', 'item', 'emphasis', 'repeat'].includes(d && d.kind) ? d.kind : 'emphasis';
+  const ctx = String((d && d.context) || '').slice(-1500), latest = String((d && d.latest) || '').slice(-600);
+  const shape = kind === 'list'
+    ? '{"show": true|false, "heading": the list as a short slide title, at most 7 words, with the number if the pastor said one (e.g. "3 Ways to Wait on God"), "item": the first item if the pastor already said it (at most 12 words), else ""}'
+    : kind === 'item'
+      ? '{"show": true|false, "text": this item of the list as a short slide line, at most 12 words, in the pastor\'s words}'
+      : '{"show": true|false, "label": a 1-3 word label such as "Key truth" or "Remember this", "text": the statement as one clean slide line, at most 16 words, in the pastor\'s own words}';
+  try {
+    const r = await aiOpenAI({ kind: 'chat', body: {
+      model: 'gpt-4o-mini', temperature: 0.1, response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: 'You run the projector for a church while the pastor preaches, and you put up the lines he wants the congregation to remember. '
+          + 'You are given the last few sentences (live speech-to-text, so fix obvious slips) and why they were flagged. '
+          + 'Show it only if it is a real teaching point, list, key truth or memorable line the pastor is stressing. '
+          + 'Do NOT show stories, jokes, announcements, prayers, greetings, questions to the audience, filler ("can I get an amen"), or a half-finished thought. When unsure, show is false. '
+          + 'Never invent words the pastor did not say. Return JSON: ' + shape },
+        { role: 'user', content: `Flagged because: ${kind}${d && d.heading ? ` (the list so far: "${String(d.heading).slice(0, 80)}")` : ''}\n\nRecent sermon:\n${ctx}\n\nLatest:\n${latest}` },
+      ] } });
+    if (r._status !== 200) return { show: false, error: (r.error && (r.error.message || r.error)) || r._status };
+    return JSON.parse(r.choices[0].message.content);
+  } catch (e) { return { show: false, error: e.message }; }
+});
 
 // Live Mode: the church's own phrases that run a command ("church, next one" -> next verse)
 ipcMain.handle('get-pastor-phrases', () => store.get('pastorPhrases', []));
