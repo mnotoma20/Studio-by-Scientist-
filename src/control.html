@@ -1270,6 +1270,14 @@
     .pp-del { background: none; border: 0; color: #6b7280; cursor: pointer; font-size: 16px; padding: 6px; border-radius: 6px; }
     .pp-del:hover { color: #fca5a5; background: rgba(239,68,68,.1); }
     .pp-empty { color: #6b7280; font-size: 13px; padding: 10px 0; }
+    .pp-common { margin: 0 20px; padding: 12px 14px; border-radius: 10px; background: rgba(167,139,250,.07); border: 1px solid rgba(167,139,250,.2); }
+    .pp-common-head { display: flex; align-items: center; gap: 10px; color: #e5e7eb; font-size: 14px; cursor: pointer; }
+    .pp-common-head input { width: 16px; height: 16px; accent-color: #a78bfa; }
+    .pp-common-note { color: #9ca3af; font-size: 12px; line-height: 1.5; margin: 6px 0 10px 26px; }
+    .pp-common-groups { display: grid; gap: 6px; margin-left: 26px; max-height: 150px; overflow-y: auto; }
+    .pp-cg { display: grid; grid-template-columns: 150px 1fr; gap: 10px; font-size: 12px; line-height: 1.5; }
+    .pp-cg-act { color: #c4b5fd; font-weight: 600; }
+    .pp-cg-list { color: #9ca3af; }
     .pp-sugg { padding: 12px 20px 0; }
     .pp-sugg-label { color: #6b7280; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 8px; }
     .pp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -10600,25 +10608,42 @@ function clearHighlights() {
 // next verse, "let us see" -> show the verse that is waiting. Matched on whole words in what was
 // just said; each phrase fires once, then listening carries on from after it.
 const PHRASE_ACTIONS = { next: 'Next verse', prev: 'Previous verse', show: 'Show the waiting verse', skip: 'Skip the waiting verse', clear: 'Clear the screen', logo: 'Show the logo' };
-const PHRASE_SUGGESTIONS = [['church next one', 'next'], ['next one', 'next'], ['let us see', 'show'], ['let us read', 'show'], ['go back one', 'prev'], ['the verse before', 'prev']];
+const PHRASE_SUGGESTIONS = [['church next one', 'next'], ['somebody say next', 'next'], ['bring it up', 'show'], ['let\'s look at it', 'show'], ['media take it back', 'prev'], ['media clear it', 'clear']];
+// What pastors commonly say, understood with no setup. These only count when the pastor pauses right
+// after them ("go back" + pause -> previous verse; "go back to Egypt" does nothing).
+const COMMON_PHRASES = {
+  next: ['next one', 'the next one', 'next scripture', 'next verse please', 'keep reading', 'read on', 'continue reading', 'lets keep reading', 'lets continue', 'and the next one', 'lets go on'],
+  prev: ['go back', 'go back one', 'back one', 'previous one', 'the one before', 'the verse before', 'the verse before that', 'go back a verse'],
+  show: ['let us see', 'lets see it', 'put it on the screen', 'put it up', 'put it up there', 'can we have it on the screen', 'lets read together', 'read with me', 'read it with me', 'lets read it', 'somebody read', 'can somebody read', 'on the screen please', 'show it', 'lets put it up'],
+  clear: ['take it off the screen', 'take it down', 'you can take it down', 'clear the screen', 'take it off'],
+};
+const COMMON_LIST = Object.entries(COMMON_PHRASES).flatMap(([action, list]) => list.map((phrase) => ({ phrase, action, common: true })))
+  .sort((a, b) => b.phrase.length - a.phrase.length);
+let commonPhrasesOn = true;
+try { commonPhrasesOn = localStorage.getItem('commonPhrasesOn') !== '0'; } catch (_) {}
 let pastorPhrases = [], phraseLastAt = 0, ppDraft = null;
 const normPhrase = (t) => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 async function loadPastorPhrases() {
   try { pastorPhrases = (await ipcRenderer.invoke('get-pastor-phrases')) || []; } catch (_) { pastorPhrases = []; }
   const c = document.getElementById('ppCount');
-  if (c) c.textContent = pastorPhrases.length ? `· ${pastorPhrases.length}` : '';
+  if (c) c.textContent = (commonPhrasesOn ? '· common' : '') + (pastorPhrases.length ? `${commonPhrasesOn ? ' + ' : '· '}${pastorPhrases.length} of yours` : '');
 }
 loadPastorPhrases();
 function livePhraseCheck(tail, settled) {
-  if (!pastorPhrases.length) return false;
+  const list = commonPhrasesOn ? pastorPhrases.concat(COMMON_LIST) : pastorPhrases;
+  if (!list.length) return false;
   const t = ' ' + normPhrase(tail) + ' ';
-  for (const p of pastorPhrases) {
+  for (const p of list) {
     const ph = normPhrase(p.phrase);
     if (!ph) continue;
     const at = t.lastIndexOf(' ' + ph + ' ');
     if (at < 0) continue;
-    // wait until the phrase is finished: a pause, or the next word has started
-    if (!settled && !t.slice(at + ph.length + 2).trim()) return true;
+    const after = t.slice(at + ph.length + 2).trim();
+    if (p.common) {
+      // built-in phrases: only when the pastor stops right after saying it
+      if (after) continue;
+      if (!settled) return true;
+    } else if (!settled && !after) return true;   // church's own: wait for a pause or the next word
     liveOffset = liveText.length;
     if (Date.now() - phraseLastAt < 2500) return true;
     phraseLastAt = Date.now();
@@ -10644,7 +10669,13 @@ function openPastorPhrases() {
   wrap.className = 'pp-backdrop'; wrap.id = 'ppBackdrop';
   wrap.innerHTML = `<div class="pp-modal" role="dialog" aria-label="Pastor's phrases">
     <div class="pp-top"><h3>Pastor's phrases</h3>
-      <p>Words your pastor says that should move the screen while Live Mode is listening. Studio already understands “next verse”, “previous verse” and “verse 12”. Add the way <i>your</i> pastor says it.</p></div>
+      <p>Things your pastor says that move the screen while Live Mode is listening.</p></div>
+    <div class="pp-common">
+      <label class="pp-common-head"><input type="checkbox" id="ppCommonOn" ${commonPhrasesOn ? 'checked' : ''}> <span><b>Common pastor phrases</b> — ready to use, no setup</span></label>
+      <div class="pp-common-note">Studio listens for these when the pastor pauses right after them, so “go back” moves back a verse but “go back to Egypt” does not. “Next verse”, “previous verse” and “verse 12” always work too.</div>
+      <div class="pp-common-groups">${Object.entries(COMMON_PHRASES).map(([a, l]) => `<div class="pp-cg"><div class="pp-cg-act">${PHRASE_ACTIONS[a]}</div><div class="pp-cg-list">${l.map((x) => '“' + x.replace(/^lets /, "let's ") + '”').join(' · ')}</div></div>`).join('')}</div>
+    </div>
+    <div class="pp-sugg-label" style="padding:14px 20px 6px;margin:0;">YOUR PASTOR'S OWN WAY OF SAYING IT</div>
     <div class="pp-list" id="ppList"></div>
     <div class="pp-sugg"><div class="pp-sugg-label">QUICK ADD</div><div class="pp-chips" id="ppChips"></div></div>
     <div class="pp-foot"><button class="btn btn-secondary" onclick="ppAdd('', 'next')">+ Add a phrase</button>
@@ -10693,6 +10724,8 @@ function ppAdd(phrase, action) {
 }
 function closePastorPhrases() { const b = document.getElementById('ppBackdrop'); if (b) b.remove(); ppDraft = null; }
 async function savePastorPhrases() {
+  const cb = document.getElementById('ppCommonOn');
+  if (cb) { commonPhrasesOn = cb.checked; try { localStorage.setItem('commonPhrasesOn', commonPhrasesOn ? '1' : '0'); } catch (_) {} }
   const seen = new Set();
   const list = ppDraft.filter((p) => { const n = normPhrase(p.phrase); if (!n || seen.has(n)) return false; seen.add(n); return true; });
   // longest first, so "church next one" wins over "next one"
