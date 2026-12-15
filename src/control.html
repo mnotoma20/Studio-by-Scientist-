@@ -1252,6 +1252,23 @@
     .hl-words .hl-box.rs.re { box-shadow: inset 0 0 0 2px var(--hl); }
     .hl-hint { color: #6b7280; font-size: 12px; padding: 0 18px 14px; }
     .hl-fab[hidden], .hl-panel[hidden], .pp-sugg[hidden] { display: none; }
+    /* ── Service recap ── */
+    .rc-btn { border-color: rgba(236,72,153,.4); background: rgba(236,72,153,.08); color: #f9a8d4; }
+    .rc-modal { width: min(860px, 100%); }
+    .rc-body { padding: 0 20px 6px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .rc-start { display: flex; flex-direction: column; gap: 10px; color: #d1d5db; font-size: 13px; line-height: 1.55; }
+    .rc-facts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .rc-fact { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 999px; padding: 5px 12px; font-size: 12px; color: #e5e7eb; }
+    .rc-sec { background: rgba(45,45,74,.35); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; padding: 14px 16px; }
+    .rc-sec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .rc-sec-head b { color: #f9a8d4; font-size: 11px; letter-spacing: 1.6px; }
+    .rc-copy { background: none; border: 1px solid rgba(255,255,255,.12); color: #d1d5db; border-radius: 7px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+    .rc-copy:hover { border-color: #f9a8d4; color: #fff; }
+    .rc-text { color: #e5e7eb; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+    .rc-big { color: #fff; font-size: 18px; font-weight: 700; line-height: 1.4; }
+    .rc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .rc-cards canvas { width: 100%; height: auto; border-radius: 8px; display: block; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+    .rc-loading { color: #9ca3af; font-size: 14px; padding: 30px 0; text-align: center; }
     /* ── Congregation Live ── */
     .cl-card { background: rgba(26,26,46,0.9); border: 2px solid rgba(34,211,238,.25); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
     .cl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -2553,7 +2570,9 @@
       <div id="modeDescription" style="padding: 10px 16px; background: rgba(236,72,153,0.1); border-radius: 8px; margin-bottom: 24px; font-size: 13px; color: #9ca3af;">
         <strong style="color: #ec4899;">Suggest Mode:</strong> When a scripture is detected, a confirmation banner appears. You click to display.
       </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <button class="pp-btn" onclick="openPastorPhrases()" title="Phrases your pastor says that move the screen"><i data-lucide="message-square-quote"></i> Pastor's phrases <b id="ppCount"></b></button>
+      </div>
 
       </div>
 
@@ -2698,9 +2717,9 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <div>
             <div style="font-size:14px;font-weight:700;color:#fff;">Service Recap <span style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(245,158,11,0.15);color:#f59e0b;margin-left:6px;">STUDIO</span></div>
-            <div style="font-size:12px;color:#9ca3af;margin-top:3px;">After the service: summary, key points and a message ready to send to your church.</div>
+            <div style="font-size:12px;color:#9ca3af;margin-top:3px;">After the service: a recap, a message for your church, small-group questions, a 5-day devotional, social posts and verse cards.</div>
           </div>
-          <button id="recapBtn" onclick="generateServiceRecap()" style="padding:9px 16px;background:linear-gradient(135deg,#f59e0b,#ec4899);border:none;border-radius:8px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">Generate Recap</button>
+          <button id="recapBtn" onclick="openServiceRecap()" style="padding:9px 16px;background:linear-gradient(135deg,#f59e0b,#ec4899);border:none;border-radius:8px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">Generate Recap</button>
         </div>
         <div id="recapOutput" style="display:none;margin-top:14px;"></div>
       </div>
@@ -10818,6 +10837,172 @@ async function savePastorPhrases() {
   try { pastorPhrases = await ipcRenderer.invoke('set-pastor-phrases', list); } catch (_) {}
   closePastorPhrases();
   loadPastorPhrases();
+}
+
+// ---- SERVICE RECAP (sermon to content) ----
+// After service: what the pastor said (the Live Mode transcript), the verses and points that were on
+// screen -> a recap, quotes, discussion questions, a 5-day devotional, posts, and picture cards
+// (verses and quotes) drawn here on a canvas. Everything can be copied or saved to a folder.
+let recapData = null, recapShown = [], currentChurchName = '';
+ipcRenderer.invoke('get-church-name').then((n) => { currentChurchName = n || ''; }).catch(() => {});
+const RC_PALETTES = [
+  { a: '#2a1458', b: '#07060f', accent: '#c4b5fd', name: 'midnight' },
+  { a: '#4a230d', b: '#0f0805', accent: '#fbbf24', name: 'dawn' },
+  { a: '#0c3340', b: '#03090c', accent: '#67e8f9', name: 'deep' },
+];
+async function openServiceRecap() {
+  recapShown = await ipcRenderer.invoke('service-shown').catch(() => []) || [];
+  const words = (fullTranscript || '').trim().split(/\s+/).filter(Boolean).length;
+  const verses = recapShown.filter((x) => x.kind === 'verse').length, points = recapShown.filter((x) => x.kind === 'point').length;
+  const wrap = document.createElement('div');
+  wrap.className = 'pp-backdrop'; wrap.id = 'rcBackdrop';
+  wrap.innerHTML = `<div class="pp-modal rc-modal" role="dialog" aria-label="Service recap">
+    <div class="pp-top"><h3>Service recap</h3><p>Turn today's message into a recap, small-group questions, a 5-day devotional, social posts and verse cards, from what the pastor actually said.</p></div>
+    <div class="rc-body" id="rcBody">
+      <div class="rc-start">
+        <div class="rc-facts"><span class="rc-fact">${words.toLocaleString()} words heard</span><span class="rc-fact">${verses} ${verses === 1 ? 'scripture' : 'scriptures'} shown</span><span class="rc-fact">${points} sermon ${points === 1 ? 'point' : 'points'}</span></div>
+        <div>${words < 200 ? 'Live Mode heard very little this time. For a full recap, have Live Mode listening during the sermon.' : 'Ready when you are. It takes about half a minute.'}</div>
+      </div>
+    </div>
+    <div class="pp-foot">
+      <button class="btn btn-secondary" onclick="startFreshService()" title="Clear what was heard and shown, ready for the next service">Start fresh for next service</button>
+      <span style="display:flex;gap:8px;"><button class="btn btn-secondary" onclick="closeServiceRecap()">Close</button>
+      <button class="btn btn-primary" id="rcGo" onclick="makeServiceRecap()">✨ Make the recap</button></span>
+    </div>
+  </div>`;
+  wrap.addEventListener('mousedown', (e) => { if (e.target === wrap) closeServiceRecap(); });
+  document.body.appendChild(wrap);
+  if (recapData) rcRender();
+}
+function closeServiceRecap() { const b = document.getElementById('rcBackdrop'); if (b) b.remove(); }
+async function startFreshService() {
+  if (!confirm('Clear everything heard and shown so far, ready for the next service?')) return;
+  fullTranscript = ''; recapData = null; recapShown = [];
+  await ipcRenderer.invoke('service-shown-clear').catch(() => {});
+  closeServiceRecap();
+}
+async function makeServiceRecap() {
+  if (!isStudioPlan()) { showUpgradeModal('Service recaps are part of the Studio plan.'); return; }
+  const go = document.getElementById('rcGo'), body = document.getElementById('rcBody');
+  go.disabled = true; go.textContent = 'Working…';
+  body.innerHTML = '<div class="rc-loading">✨ Reading the sermon and writing the recap…</div>';
+  let r;
+  try { r = await ipcRenderer.invoke('ai-service-recap', { transcript: fullTranscript || '', shown: recapShown, title: (sermon && sermon.title) || '' }); }
+  catch (e) { r = { success: false, error: e.message }; }
+  if (!document.getElementById('rcBody')) return;
+  go.disabled = false; go.textContent = '✨ Make it again';
+  if (!r.success) { body.innerHTML = ''; const d = document.createElement('div'); d.className = 'rc-loading'; d.textContent = r.error || 'Could not make the recap'; body.appendChild(d); return; }
+  recapData = r.recap || {};
+  rcRender();
+}
+const rcList = (a) => (Array.isArray(a) ? a : []);
+function recapSections() {
+  const d = recapData || {};
+  return [
+    { key: 'summary', label: 'RECAP', text: [d.big_idea ? 'Big idea: ' + d.big_idea : '', d.summary || ''].filter(Boolean).join('\n\n') },
+    { key: 'message', label: 'MESSAGE TO SEND YOUR CHURCH', text: d.message || '' },
+    { key: 'quotes', label: 'QUOTES FROM THE MESSAGE', text: rcList(d.quotes).map((q) => '“' + q + '”').join('\n\n') },
+    { key: 'scriptures', label: 'SCRIPTURES', text: rcList(d.scriptures).map((x) => `${x.ref}: ${x.why}`).join('\n') },
+    { key: 'questions', label: 'SMALL-GROUP QUESTIONS', text: rcList(d.questions).map((q, i) => `${i + 1}. ${q}`).join('\n') },
+    { key: 'devotional', label: '5-DAY DEVOTIONAL', text: rcList(d.devotional).map((x, i) => `Day ${x.day || i + 1}: ${x.title}\n${x.scripture}\n${x.reflection}\nPrayer: ${x.prayer}`).join('\n\n') },
+    { key: 'posts', label: 'SOCIAL POSTS', text: rcList(d.posts).map((x) => `${x.where}:\n${x.text}`).join('\n\n') },
+    { key: 'next', label: 'NEXT STEPS THIS WEEK', text: rcList(d.next_steps).map((x) => '• ' + x).join('\n') },
+  ].filter((x) => x.text.trim());
+}
+function rcRender() {
+  const body = document.getElementById('rcBody');
+  if (!body || !recapData) return;
+  body.innerHTML = '';
+  const title = document.createElement('div'); title.className = 'rc-big'; title.textContent = recapData.title || 'This week’s message';
+  body.appendChild(title);
+  const save = document.createElement('div'); save.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+  save.innerHTML = '<button class="btn btn-primary" onclick="saveServiceRecap()">Save everything to a folder</button><button class="btn btn-secondary" onclick="copyRecap(null, this)">Copy all text</button>';
+  body.appendChild(save);
+  // picture cards
+  const cardsSec = document.createElement('div'); cardsSec.className = 'rc-sec';
+  cardsSec.innerHTML = '<div class="rc-sec-head"><b>VERSE &amp; QUOTE CARDS</b><span style="color:#9ca3af;font-size:12px;">1080×1350, ready for Instagram and WhatsApp</span></div>';
+  const grid = document.createElement('div'); grid.className = 'rc-cards'; grid.id = 'rcCards';
+  recapCards().forEach((c) => grid.appendChild(drawRecapCard(c)));
+  cardsSec.appendChild(grid);
+  recapSections().forEach((sec) => {
+    const d = document.createElement('div'); d.className = 'rc-sec';
+    const h = document.createElement('div'); h.className = 'rc-sec-head';
+    const b = document.createElement('b'); b.textContent = sec.label;
+    const c = document.createElement('button'); c.className = 'rc-copy'; c.textContent = 'Copy'; c.onclick = () => copyRecap(sec.key, c);
+    h.append(b, c);
+    const t = document.createElement('div'); t.className = 'rc-text'; t.textContent = sec.text;
+    d.append(h, t);
+    body.appendChild(d);
+    if (sec.key === 'summary') body.appendChild(cardsSec);
+  });
+  if (!body.contains(cardsSec)) body.appendChild(cardsSec);
+}
+function copyRecap(key, btn) {
+  const secs = recapSections().filter((s) => !key || s.key === key);
+  const text = (key ? '' : (recapData.title || '') + '\n\n') + secs.map((s) => (key ? '' : s.label + '\n') + s.text).join('\n\n');
+  try { require('electron').clipboard.writeText(text); } catch (_) {}
+  if (btn) { const t = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = t; }, 1400); }
+}
+function recapCards() {
+  const cards = [];
+  const church = currentChurchName || '';
+  recapShown.filter((x) => x.kind === 'verse' && x.text).slice(0, 3).forEach((v) => cards.push({ kind: 'verse', text: v.text, ref: v.ref, foot: recapData.title || church }));
+  rcList(recapData.quotes).slice(0, 3).forEach((q) => cards.push({ kind: 'quote', text: q, ref: recapData.title || '', foot: church }));
+  return cards.map((c, i) => ({ ...c, pal: RC_PALETTES[i % RC_PALETTES.length], n: i + 1 }));
+}
+function drawRecapCard(c) {
+  const W = 1080, H = 1350, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const g = x.createRadialGradient(W * 0.25, H * 0.2, 50, W * 0.5, H * 0.6, H);
+  g.addColorStop(0, c.pal.a); g.addColorStop(1, c.pal.b);
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // soft light
+  const l = x.createRadialGradient(W * 0.85, H * 0.1, 0, W * 0.85, H * 0.1, 600);
+  l.addColorStop(0, 'rgba(255,255,255,0.10)'); l.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = l; x.fillRect(0, 0, W, H);
+  const pad = 110;
+  x.fillStyle = c.pal.accent; x.font = '700 30px Arial, Helvetica, sans-serif';
+  if (x.letterSpacing !== undefined) x.letterSpacing = '6px';
+  x.fillText(c.kind === 'verse' ? 'SCRIPTURE' : 'FROM THE MESSAGE', pad, 190);
+  if (x.letterSpacing !== undefined) x.letterSpacing = '0px';
+  if (c.kind === 'quote') { x.font = '700 220px Georgia, serif'; x.globalAlpha = 0.25; x.fillText('“', pad - 14, 420); x.globalAlpha = 1; }
+  // fit the text
+  const text = c.kind === 'quote' ? c.text.replace(/^["“]|["”]$/g, '') : c.text;
+  let size = 84, lines;
+  const font = (s) => c.kind === 'verse' ? `${s}px Georgia, "Times New Roman", serif` : `800 ${s}px Arial, Helvetica, sans-serif`;
+  for (; size >= 36; size -= 4) {
+    x.font = font(size);
+    lines = rcWrap(x, text, W - pad * 2);
+    if (lines.length * size * 1.3 <= H - 640) break;
+  }
+  x.fillStyle = '#ffffff';
+  let y = (c.kind === 'quote' ? 470 : 330) + size;
+  lines.forEach((ln) => { x.fillText(ln, pad, y); y += size * 1.3; });
+  x.fillStyle = c.pal.accent; x.fillRect(pad, y + 10, 90, 6);
+  x.fillStyle = '#ffffff'; x.font = '700 40px Arial, Helvetica, sans-serif';
+  if (c.ref) x.fillText(c.kind === 'verse' ? c.ref : '', pad, y + 90);
+  x.fillStyle = 'rgba(255,255,255,0.65)'; x.font = '500 30px Arial, Helvetica, sans-serif';
+  if (c.foot) x.fillText(String(c.foot).slice(0, 48), pad, H - 110);
+  cv.dataset.name = `${String(c.n).padStart(2, '0')} ${c.kind === 'verse' ? c.ref.replace(/:/g, '.') : 'quote'}.png`;
+  return cv;
+}
+function rcWrap(x, text, maxW) {
+  const words = String(text).split(/\s+/), lines = [];
+  let line = '';
+  words.forEach((w) => { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+  if (line) lines.push(line);
+  return lines;
+}
+async function saveServiceRecap() {
+  if (!recapData) return;
+  const date = new Date().toISOString().slice(0, 10);
+  const md = `# ${recapData.title || 'Service recap'}\n${date}\n\n` + recapSections().map((s) => `## ${s.label.charAt(0) + s.label.slice(1).toLowerCase()}\n\n${s.text}`).join('\n\n') + '\n';
+  const files = [{ name: 'Recap.md', text: md }, { name: 'Recap.txt', text: md.replace(/^#+ /gm, '') }];
+  document.querySelectorAll('#rcCards canvas').forEach((cv) => files.push({ name: cv.dataset.name, base64: cv.toDataURL('image/png').split(',')[1] }));
+  const r = await ipcRenderer.invoke('save-recap-files', { folder: `${date} ${recapData.title || 'Service recap'}`, files });
+  if (r && r.success) { const b = event && event.target; if (b) { b.textContent = 'Saved ✓'; } }
+  else if (r && !r.canceled) alert('Could not save: ' + (r.error || 'unknown error'));
 }
 
 // ---- CONGREGATION LIVE ----

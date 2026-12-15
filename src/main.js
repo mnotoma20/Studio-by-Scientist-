@@ -779,7 +779,7 @@ ipcMain.on('display-verse', (event, verseData) => {
   console.log('📺 Display verse:', verseData.ref || verseData.reference);
   const first = (verseData.verses && verseData.verses[0]) || verseData;
   remoteShown = { ref: verseData.ref || verseData.reference || first.reference || '', text: String(verseData.text || first.text || '').trim().slice(0, 240) };
-  congregation.screen({ kind: 'verse', ref: Array.isArray(verseData.verses) ? verseData.verses.map((v) => v.reference).join(' · ') : (verseData.reference || verseData.ref || ''),
+  screenNow({ kind: 'verse', ref: Array.isArray(verseData.verses) ? verseData.verses.map((v) => v.reference).join(' · ') : (verseData.reference || verseData.ref || ''),
     text: Array.isArray(verseData.verses) ? verseData.verses.map((v) => v.text).join(' ') : String(verseData.text || ''), title: verseData.translation || '' });
   broadcastToDisplays('show-verse', verseData);
   setHlVerse(!Array.isArray(verseData.verses) && verseData.text ? { ref: verseData.reference || verseData.ref || '', text: String(verseData.text) } : null);
@@ -806,7 +806,7 @@ ipcMain.on('display-point', (_event, d) => {
   const text = String((d && d.text) || '').slice(0, 600);
   if (!text) return;
   remoteShown = { ref: label || 'Sermon point', text: text.slice(0, 240) };
-  congregation.screen({ kind: 'point', ref: label || 'Sermon point', text, title: String((d && d.title) || '') });
+  screenNow({ kind: 'point', ref: label || 'Sermon point', text, title: String((d && d.title) || '') });
   broadcastToDisplays('show-point', { label, text, title: String((d && d.title) || '').slice(0, 80) });
   broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
 });
@@ -860,6 +860,62 @@ async function congTranslate(text, langs) {
   if (r._status !== 200) return null;
   try { return JSON.parse(r.choices[0].message.content); } catch (_) { return null; }
 }
+// Everything shown this service (verses and sermon points), for the after-service recap
+let serviceShown = [];
+function screenNow(x) {
+  if (x && (x.kind === 'verse' || x.kind === 'point')) {
+    const last = serviceShown[serviceShown.length - 1];
+    if (!last || last.ref !== x.ref) serviceShown.push({ kind: x.kind, ref: String(x.ref || ''), text: String(x.text || '').slice(0, 600), at: Date.now() });
+    if (serviceShown.length > 300) serviceShown.shift();
+  }
+  congregation.screen(x);
+}
+ipcMain.handle('get-church-name', () => (currentChurch && currentChurch.name) || '');
+ipcMain.handle('service-shown', () => serviceShown.filter((x) => Date.now() - x.at < 8 * 3600 * 1000));
+ipcMain.handle('service-shown-clear', () => { serviceShown = []; return true; });
+
+// After service: the transcript, verses and points -> recap, discussion questions, devotionals, posts
+ipcMain.handle('ai-service-recap', async (_event, d) => {
+  const transcript = String((d && d.transcript) || '').replace(/\s+/g, ' ').trim().slice(-60000);
+  const shown = (Array.isArray(d && d.shown) ? d.shown : []).slice(-60).map((x) => `${x.kind === 'point' ? 'Point' : 'Scripture'}: ${x.ref}${x.kind === 'point' ? ' - ' + x.text : ''}`).join('\n');
+  if (transcript.length < 200 && !shown) return { success: false, error: 'There is not enough from this service yet. Listen in Live Mode during the sermon first.' };
+  const church = (currentChurch && currentChurch.name) || 'our church';
+  try {
+    const r = await aiOpenAI({ kind: 'chat', body: {
+      model: 'gpt-4o-mini', temperature: 0.5, response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: `You help a church media team turn this week's sermon into content for the church (${church}). Use only what the pastor actually said; keep the pastor's voice, wording and emphasis; do not invent stories or claims. The transcript is speech-to-text, so quietly fix slips. `
+          + 'Return JSON with: "title" (the sermon title, or a fitting one), "big_idea" (one sentence), "summary" (two short paragraphs), '
+          + '"quotes" (5 short, powerful lines the pastor said, lightly cleaned up, each under 25 words), '
+          + '"scriptures" (array of {"ref", "why"}: the passages used and how the pastor used each, one line), '
+          + '"questions" (6 small-group discussion questions, from easy to deep), '
+          + '"devotional" (5 days, each {"day", "title", "scripture" (a reference from the sermon), "reflection" (70-100 words), "prayer" (one sentence)}), '
+          + '"posts" (array of {"where": "Instagram"|"Facebook"|"X", "text"}: one each, ready to post, with a few fitting hashtags on Instagram only), '
+          + '"message" (a warm message from the church to send its members on WhatsApp or by text after the service, 70-110 words, with the big idea and one scripture), '
+          + '"next_steps" (3 practical things to do this week).' },
+        { role: 'user', content: `${d && d.title ? 'Sermon title: ' + d.title + '\n' : ''}On screen during the service:\n${shown || '(none recorded)'}\n\nTranscript:\n${transcript || '(no transcript)'}` },
+      ] } });
+    if (r._status !== 200) return { success: false, error: (r.error && (r.error.message || r.error)) || `AI request failed (${r._status})`, upgradeRequired: !!r.upgradeRequired };
+    return { success: true, recap: JSON.parse(r.choices[0].message.content) };
+  } catch (e) { return { success: false, error: e.message }; }
+});
+// Save the recap (text + picture cards) into a folder the person picks
+ipcMain.handle('save-recap-files', async (_event, d) => {
+  const { dialog } = require('electron');
+  const pick = await dialog.showOpenDialog(controlWindow, { title: 'Where should the service recap go?', properties: ['openDirectory', 'createDirectory'], buttonLabel: 'Save here' });
+  if (pick.canceled || !pick.filePaths[0]) return { success: false, canceled: true };
+  const safe = (t) => String(t || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Service recap';
+  const dir = path.join(pick.filePaths[0], safe(d.folder));
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of (d.files || []).slice(0, 40)) {
+    const name = safe(f.name);
+    if (f.base64) fs.writeFileSync(path.join(dir, name), Buffer.from(String(f.base64), 'base64'));
+    else fs.writeFileSync(path.join(dir, name), String(f.text || ''), 'utf8');
+  }
+  shell.openPath(dir);
+  return { success: true, dir };
+});
+
 function congUrl(code) { return `${adminBaseUrl()}/live.html?c=${code}`; }
 ipcMain.handle('cong-start', async () => {
   try {
@@ -923,7 +979,7 @@ ipcMain.on('set-box-layout', (_event, layout) => {
 ipcMain.on('clear-screen', () => {
   console.log('🧹 Clear display');
   remoteShown = null;
-  congregation.screen(null);
+  screenNow(null);
   if (remoteVideo) { remoteVideo = null; if (controlWindow && !controlWindow.isDestroyed()) controlWindow.webContents.send('video-state', { stopped: true }); }
   broadcastToDisplays('clear-display', null);
 });
@@ -1016,7 +1072,7 @@ ipcMain.handle('delete-song', async (event, songId) => {
 // Display lyrics
 ipcMain.on('display-lyrics', (event, lyricsData) => {
   remoteShown = { ref: lyricsData.title || 'Song', text: String(lyricsData.lyrics || '').trim().slice(0, 240) };
-  congregation.screen({ kind: lyricsData.badgeType === 'prayer' ? 'prayer' : 'song', ref: lyricsData.title || '', text: String(lyricsData.lyrics || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ') });
+  screenNow({ kind: lyricsData.badgeType === 'prayer' ? 'prayer' : 'song', ref: lyricsData.title || '', text: String(lyricsData.lyrics || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ') });
   console.log('📺 Displaying lyrics:', lyricsData.title);
   broadcastToDisplays('show-lyrics', lyricsData);
   broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
@@ -1828,7 +1884,7 @@ ipcMain.handle('display-video', (_event, { path: filePath, name, loop, volume })
   }
   remoteVideo = { name: name || 'Video', playing: true, time: 0, duration: 0 };
   remoteShown = { ref: '\uD83C\uDFAC ' + remoteVideo.name, text: 'Video' };
-  congregation.screen({ kind: 'video', ref: remoteVideo.name, text: '' });
+  screenNow({ kind: 'video', ref: remoteVideo.name, text: '' });
   broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
   trackEvent('video_displayed', {});
   return { success: true };
