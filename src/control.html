@@ -1252,6 +1252,24 @@
     .hl-words .hl-box.rs.re { box-shadow: inset 0 0 0 2px var(--hl); }
     .hl-hint { color: #6b7280; font-size: 12px; padding: 0 18px 14px; }
     .hl-fab[hidden], .hl-panel[hidden], .pp-sugg[hidden] { display: none; }
+    /* ── Autopilot ── */
+    .ap-card { background: linear-gradient(135deg, rgba(56,189,248,.12), rgba(167,139,250,.1)); border: 1px solid rgba(56,189,248,.35); border-radius: 14px; padding: 14px 16px; margin-bottom: 20px; }
+    .ap-card.on { border-color: rgba(56,189,248,.8); box-shadow: 0 0 0 3px rgba(56,189,248,.12); }
+    .ap-main { display: flex; align-items: center; gap: 14px; }
+    .ap-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(56,189,248,.15); color: #7dd3fc; flex-shrink: 0; }
+    .ap-icon svg { width: 22px; height: 22px; }
+    .ap-copy { flex: 1; min-width: 0; }
+    .ap-title { color: #fff; font-weight: 800; font-size: 16px; }
+    .ap-sub { color: #9ca3af; font-size: 12.5px; line-height: 1.45; margin-top: 2px; }
+    .ap-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .ap-list span { font-size: 12px; color: #e0f2fe; background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.25); border-radius: 999px; padding: 4px 10px; }
+    .ap-list span.off { color: #9ca3af; background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.08); }
+    .ap-pill { position: fixed; left: 18px; bottom: 18px; z-index: 9998; display: inline-flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 999px;
+      background: rgba(12,20,36,.96); border: 1px solid rgba(56,189,248,.6); color: #e0f2fe; font-size: 13px; box-shadow: 0 8px 30px rgba(56,189,248,.2); }
+    .ap-pill[hidden] { display: none; }
+    .ap-pill-dot { width: 9px; height: 9px; border-radius: 50%; background: #38bdf8; animation: pulse 1.5s ease-in-out infinite; }
+    .ap-pill span:not(.ap-pill-dot) { color: #93c5fd; font-size: 12px; }
+    .ap-pill button { border: 0; border-radius: 999px; padding: 6px 12px; background: #38bdf8; color: #04121f; font-weight: 800; font-size: 12px; cursor: pointer; }
     /* ── Follow the singers ── */
     .wf-btn { display: inline-flex; align-items: center; gap: 7px; }
     .wf-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; }
@@ -1517,6 +1535,7 @@
   <div class="hl-words" id="hlWords"></div>
   <div class="hl-hint">Click a word, or drag across a phrase. Click a highlighted part again to remove it.</div>
 </div>
+<div id="apPill" class="ap-pill" hidden><span class="ap-pill-dot"></span><b>Autopilot</b><span id="apPillText">running the screens</span><button onclick="setAutopilot(false)" title="Turn Autopilot off and take over">Take over</button></div>
 <div id="tourLayer"></div>
 
     <div class="content-area" id="bibleContent">
@@ -2539,6 +2558,18 @@
     <div class="lm-grid" style="max-width: 800px; margin: 0 auto;">
 
       <div class="lm-top">
+      <!-- Autopilot: Studio runs the screens -->
+      <div class="ap-card" id="apCard">
+        <div class="ap-main">
+          <div class="ap-icon"><i data-lucide="plane"></i></div>
+          <div class="ap-copy">
+            <div class="ap-title">Autopilot</div>
+            <div class="ap-sub">No media volunteer? Studio runs the screens. Verses, sermon points and worship lyrics go up on their own as they are spoken and sung.</div>
+          </div>
+          <label class="svc-switch ap-switch" title="Turn Autopilot on or off"><input type="checkbox" id="apOn" onchange="setAutopilot(this.checked)"><span class="svc-knob"></span></label>
+        </div>
+        <div class="ap-list" id="apList" hidden></div>
+      </div>
       <!-- Auto / Suggest + Auto-advance toggles -->
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
         <div>
@@ -10904,6 +10935,7 @@ function liveSongCheck(settled) {
   }
   if (!hit) return false;
   wfSuggested[hit.song.id] = Date.now();
+  if (autopilot) { showSuggestedSong({ id: hit.song.id, i: hit.i }); return true; }
   const sec = hit.song.sections[hit.i];
   pendingSuggestData = { reference: hit.song.title, verse: { text: sec.lyrics || '' }, song: { id: hit.song.id, i: hit.i }, isStory: false, at: Date.now() };
   setTimeout(pushRemoteLive, 0);
@@ -10923,6 +10955,60 @@ function showSuggestedSong(sg) {
   displaySelectedSection();
   wfMovedAt = Date.now();
 }
+
+// ---- AUTOPILOT ----
+// One switch for churches with nobody on the media desk: listen, Auto mode (verses and sermon
+// points go up by themselves), auto-advance while reading, follow the singers (and put a song that
+// is started on the spot straight up), common pastor phrases. Turning it off puts every setting
+// back the way the operator had it. Anything the operator clicks still works while it runs.
+let autopilot = false, apBefore = null;
+async function setAutopilot(on) {
+  const box = document.getElementById('apOn');
+  if (on === autopilot) { box.checked = on; return; }
+  if (on) {
+    apBefore = { auto: !!isAutoMode, advance: !!autoAdvanceEnabled, follow: !!followWorship, common: !!commonPhrasesOn, listening: !!isListening };
+    autopilot = true;
+    if (!isAutoMode) toggleAutoMode();
+    if (!autoAdvanceEnabled) toggleAutoAdvance();
+    commonPhrasesOn = true;
+    if (!isListening) { try { await startListening(); } catch (_) {} }
+    if (!isListening) { autopilot = false; box.checked = false; alert('Autopilot needs the microphone. Check the microphone in Live Mode and try again.'); restoreAutopilot(); return; }
+    if (!followWorship) await toggleFollowWorship(true);
+  } else {
+    autopilot = false;
+    restoreAutopilot();
+  }
+  box.checked = autopilot;
+  renderAutopilot();
+}
+function restoreAutopilot() {
+  const b = apBefore; apBefore = null;
+  if (!b) return;
+  if (isAutoMode !== b.auto) toggleAutoMode();
+  if (autoAdvanceEnabled !== b.advance) toggleAutoAdvance();
+  if (followWorship !== b.follow) toggleFollowWorship(b.follow);
+  commonPhrasesOn = b.common;
+  if (!b.listening && isListening) { try { stopListening(); } catch (_) {} }
+}
+function renderAutopilot() {
+  document.getElementById('apCard').classList.toggle('on', autopilot);
+  document.getElementById('apPill').hidden = !autopilot;
+  const list = document.getElementById('apList');
+  list.hidden = !autopilot;
+  if (!autopilot) return;
+  const items = [
+    ['Listening', isListening],
+    ['Verses go up by themselves', isAutoMode],
+    ['Follows the reading verse by verse', autoAdvanceEnabled],
+    [`Sermon points${sermon.points.length ? ` (${sermon.points.length})` : ': none added'}`, sermon.points.length > 0],
+    ['Follows the singers', followWorship],
+    ['Pastor phrases', commonPhrasesOn || pastorPhrases.length > 0],
+  ];
+  list.innerHTML = '';
+  items.forEach(([t, ok]) => { const s = document.createElement('span'); s.className = ok ? '' : 'off'; s.textContent = (ok ? '✓ ' : '– ') + t; list.appendChild(s); });
+  try { lucide.createIcons(); } catch (_) {}
+}
+setInterval(() => { if (autopilot) renderAutopilot(); }, 5000);
 
 // ---- SERVICE RECAP (sermon to content) ----
 // After service: what the pastor said (the Live Mode transcript), the verses and points that were on
