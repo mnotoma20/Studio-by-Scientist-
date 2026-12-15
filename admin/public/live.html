@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a14">
+<title>Follow along</title>
+<style>
+  :root {
+    --bg: #0b0a14; --panel: #15132a; --panel2: #1c1937; --line: rgba(255,255,255,.08);
+    --fg: #f3f1ff; --dim: #a19cc0; --faint: #6d6890; --cyan: #22d3ee; --violet: #a78bfa; --gold: #facc15; --green: #4ade80;
+    --cap: 20px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+  [hidden] { display: none !important; }
+  button, select, textarea { font: inherit; color: inherit; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0 14px; }
+  .church { font-weight: 800; font-size: 17px; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: var(--faint); margin-top: 2px; }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .pill.on { color: var(--cyan); }
+  .pill.on::before { background: var(--cyan); box-shadow: 0 0 0 3px rgba(34,211,238,.22); animation: beat 1.6s ease-in-out infinite; }
+  @keyframes beat { 50% { box-shadow: 0 0 0 6px rgba(34,211,238,.05); } }
+  .lang { appearance: none; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 30px 8px 12px; font-size: 14px; font-weight: 600;
+    background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
+    background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px; background-repeat: no-repeat; max-width: 46vw; }
+
+  .now { background: linear-gradient(160deg, #221d46, var(--panel)); border: 1px solid rgba(167,139,250,.25); border-radius: 18px; padding: 16px 16px 14px; }
+  .now-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .kind { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: var(--violet); }
+  .kind.point { color: var(--green); }
+  .kind.verse { color: var(--gold); }
+  .ref { font-weight: 800; font-size: 19px; margin-top: 4px; }
+  .ntext { color: #dcd8f5; font-size: 17px; line-height: 1.55; margin-top: 6px; white-space: pre-line; }
+  .ntext.clip { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  .star { border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .star.on { background: rgba(250,204,21,.14); border-color: rgba(250,204,21,.5); color: var(--gold); }
+  .waiting { color: var(--dim); font-size: 15px; }
+
+  .caps-head { display: flex; align-items: center; justify-content: space-between; margin: 22px 0 8px; }
+  .label { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: var(--faint); }
+  .size { display: flex; gap: 4px; }
+  .size button { width: 34px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 700; }
+  .caps { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; height: 46vh; min-height: 220px; overflow-y: auto; overscroll-behavior: contain; }
+  .cap { font-size: var(--cap); line-height: 1.5; margin: 0 0 .55em; color: #cfcbe8; }
+  .cap:last-child { color: var(--fg); }
+  .cap .pending { color: var(--faint); font-style: italic; }
+  .caps-empty { color: var(--faint); font-size: 15px; }
+  .jump { position: sticky; bottom: 0; display: block; margin: 6px auto 0; border: 0; background: var(--cyan); color: #04222a; font-weight: 800; font-size: 13px; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+
+  .svc-intro { color: var(--dim); font-size: 14px; margin: 4px 0 14px; }
+  .item { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
+  .item.saved { border-color: rgba(250,204,21,.4); }
+  .item .ref { font-size: 16px; margin-top: 2px; }
+  .item .ntext { font-size: 15px; }
+  .note { width: 100%; margin-top: 10px; min-height: 44px; resize: vertical; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 15px; line-height: 1.45; }
+  .note:focus, .lang:focus { outline: 2px solid rgba(34,211,238,.5); outline-offset: 1px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .btn { border: 1px solid var(--line); background: var(--panel2); border-radius: 12px; padding: 11px 14px; font-weight: 700; cursor: pointer; }
+  .btn.primary { background: var(--cyan); border-color: var(--cyan); color: #04222a; }
+  .empty { color: var(--faint); text-align: center; padding: 30px 10px; }
+
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px; padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: rgba(11,10,20,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+  nav button { flex: 1; max-width: 300px; border: 0; border-radius: 12px; padding: 11px 10px; background: transparent; color: var(--dim); font-weight: 700; cursor: pointer; }
+  nav button.on { background: var(--panel2); color: var(--fg); }
+  nav .count { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--violet); color: #160f33; font-size: 12px; margin-left: 6px; }
+  .banner { background: rgba(167,139,250,.12); border: 1px solid rgba(167,139,250,.35); color: #ddd6fe; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+  .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #fff; color: #111; font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 999px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div style="min-width:0">
+      <div class="church" id="church">Follow along</div>
+      <div class="pill" id="pill">CONNECTING</div>
+    </div>
+    <select class="lang" id="lang" aria-label="Language"></select>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+
+  <section id="tabLive">
+    <div class="now" id="now">
+      <div class="waiting" id="nowWaiting">Waiting for the service to start…</div>
+      <div id="nowBody" hidden>
+        <div class="now-top"><div class="kind" id="nowKind"></div><button class="star" id="nowStar" hidden>☆ Save</button></div>
+        <div class="ref" id="nowRef"></div>
+        <div class="ntext clip" id="nowText"></div>
+      </div>
+    </div>
+    <div class="caps-head">
+      <div class="label" id="capsLabel">LIVE CAPTIONS</div>
+      <div class="size"><button onclick="capSize(-1)" aria-label="Smaller text">A−</button><button onclick="capSize(1)" aria-label="Bigger text">A+</button></div>
+    </div>
+    <div class="caps" id="caps"><div class="caps-empty" id="capsEmpty">Captions appear here when the pastor starts speaking.</div></div>
+    <button class="jump" id="jump" hidden onclick="toBottom(true)">↓ Latest</button>
+  </section>
+
+  <section id="tabSvc" hidden>
+    <div class="svc-intro">Every scripture and sermon point from today's service. Save the ones that spoke to you and add your own notes. They stay on this phone.</div>
+    <div id="svcList"></div>
+    <div class="actions" id="svcActions" hidden>
+      <button class="btn primary" onclick="copyNotes()">Copy my notes</button>
+      <button class="btn" onclick="toggleOnlySaved()" id="onlySavedBtn">Show saved only</button>
+    </div>
+  </section>
+</div>
+<nav>
+  <button class="on" id="navLive" onclick="tab('live')">Live</button>
+  <button id="navSvc" onclick="tab('svc')">Today's service<span class="count" id="svcCount" hidden></span></button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+  const CODE = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const $ = (id) => document.getElementById(id);
+  const LANGS = { en: 'English', es: 'Español', fr: 'Français', pt: 'Português', yo: 'Yorùbá', ig: 'Igbo', ha: 'Hausa', sw: 'Kiswahili', zh: '中文',
+    vi: 'Tiếng Việt', ko: '한국어', ar: 'العربية', hi: 'हिन्दी', tl: 'Tagalog', ru: 'Русский', ht: 'Kreyòl', am: 'አማርኛ', de: 'Deutsch' };
+  const UI = {
+    en: ['LIVE CAPTIONS', 'translating…'], es: ['SUBTÍTULOS EN VIVO', 'traduciendo…'], fr: ['SOUS-TITRES EN DIRECT', 'traduction…'], pt: ['LEGENDAS AO VIVO', 'traduzindo…'],
+  };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
+  };
+  const day = new Date().toISOString().slice(0, 10);
+  const KEY = `cl:${CODE}:${day}`;
+  const me = store.get('cl:id', null) || Math.random().toString(36).slice(2, 12);
+  store.set('cl:id', me);
+
+  let lang = store.get('cl:lang', null) || ((navigator.language || 'en').slice(0, 2) in LANGS ? (navigator.language || 'en').slice(0, 2) : 'en');
+  let caps = [];            // { id, en, tr: {} }
+  let shown = [];           // verses and points of the service: { kind, ref, text, at }
+  let notes = store.get(KEY, { saved: {}, notes: {} });
+  let screen = null, ch = null, lastMsg = 0, onlySaved = false, capPx = store.get('cl:cap', 20);
+  document.documentElement.style.setProperty('--cap', capPx + 'px');
+
+  // language picker
+  Object.entries(LANGS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; $('lang').appendChild(o); });
+  $('lang').value = lang;
+  $('lang').onchange = () => { lang = $('lang').value; store.set('cl:lang', lang); hello(true); renderCaps(); labels(); };
+  function labels() { const u = UI[lang] || UI.en; $('capsLabel').textContent = u[0]; }
+  labels();
+
+  const keyOf = (it) => it.kind + '|' + it.ref + '|' + (it.text || '').slice(0, 40);
+  function toast(t) { $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('show'), 1600); }
+  function tab(which) {
+    $('tabLive').hidden = which !== 'live'; $('tabSvc').hidden = which !== 'svc';
+    $('navLive').classList.toggle('on', which === 'live'); $('navSvc').classList.toggle('on', which === 'svc');
+    if (which === 'svc') renderService(); else toBottom(true);
+    window.scrollTo(0, 0);
+  }
+  function capSize(d) { capPx = Math.max(15, Math.min(34, capPx + d * 2)); store.set('cl:cap', capPx); document.documentElement.style.setProperty('--cap', capPx + 'px'); }
+
+  // ── On screen now ──
+  const KIND = { verse: 'SCRIPTURE', point: 'SERMON POINT', song: 'WORSHIP', prayer: 'PRAYER', video: 'VIDEO' };
+  function renderNow() {
+    const s = screen;
+    $('nowWaiting').hidden = !!s; $('nowBody').hidden = !s;
+    if (!s) { $('nowWaiting').textContent = lastMsg ? 'Nothing on the screen right now.' : 'Waiting for the service to start…'; return; }
+    $('nowKind').textContent = KIND[s.kind] || 'ON SCREEN';
+    $('nowKind').className = 'kind ' + s.kind;
+    $('nowRef').textContent = s.ref || '';
+    $('nowText').textContent = s.kind === 'video' ? '' : (s.text || '');
+    const savable = s.kind === 'verse' || s.kind === 'point';
+    $('nowStar').hidden = !savable;
+    if (savable) {
+      const on = !!notes.saved[keyOf(s)];
+      $('nowStar').className = 'star' + (on ? ' on' : '');
+      $('nowStar').textContent = on ? '★ Saved' : '☆ Save';
+      $('nowStar').onclick = () => { toggleSave(s); renderNow(); };
+    }
+  }
+  function toggleSave(it) {
+    const k = keyOf(it);
+    if (notes.saved[k]) delete notes.saved[k]; else { notes.saved[k] = true; toast('Saved to Today’s service'); if (navigator.vibrate) navigator.vibrate(12); }
+    store.set(KEY, notes);
+    renderCount();
+  }
+
+  // ── Captions ──
+  let stick = true;
+  $('caps').addEventListener('scroll', () => {
+    const c = $('caps'); stick = c.scrollHeight - c.scrollTop - c.clientHeight < 40; $('jump').hidden = stick;
+  });
+  function toBottom(force) { const c = $('caps'); if (force) stick = true; if (stick) { c.scrollTop = c.scrollHeight; $('jump').hidden = true; } }
+  function capText(c) {
+    if (lang === 'en') return { t: c.en };
+    if (c.tr && c.tr[lang]) return { t: c.tr[lang] };
+    return { t: c.en, pending: true };
+  }
+  function renderCaps() {
+    const box = $('caps');
+    box.innerHTML = '';
+    if (!caps.length) { box.innerHTML = '<div class="caps-empty">Captions appear here when the pastor starts speaking.</div>'; return; }
+    caps.slice(-120).forEach((c) => box.appendChild(capEl(c)));
+    toBottom(false);
+  }
+  function capEl(c) {
+    const p = document.createElement('p'); p.className = 'cap'; p.dataset.id = c.id;
+    const x = capText(c);
+    p.textContent = x.t;
+    const recent = caps.length && c.id > caps[caps.length - 1].id - 4;
+    if (x.pending && lang !== 'en' && recent) { const s = document.createElement('span'); s.className = 'pending'; s.textContent = ' · ' + ((UI[lang] || UI.en)[1]); p.appendChild(s); }
+    return p;
+  }
+  function addCap(c) {
+    if (caps.some((x) => x.id === c.id)) return;
+    caps.push(c);
+    if (caps.length > 400) caps.shift();
+    const empty = $('caps').querySelector('.caps-empty'); if (empty) empty.remove();
+    $('caps').appendChild(capEl(c));
+    toBottom(false);
+  }
+  function updCap(id, tr) {
+    const c = caps.find((x) => x.id === id); if (!c) return;
+    c.tr = Object.assign(c.tr || {}, tr);
+    const el = $('caps').querySelector(`.cap[data-id="${id}"]`);
+    if (el) el.replaceWith(capEl(c));
+  }
+
+  // ── Today's service ──
+  function renderCount() {
+    const n = shown.length;
+    $('svcCount').hidden = !n; $('svcCount').textContent = n;
+  }
+  function renderService() {
+    const list = $('svcList');
+    list.innerHTML = '';
+    const items = shown.filter((it) => !onlySaved || notes.saved[keyOf(it)]);
+    $('svcActions').hidden = !shown.length;
+    if (!items.length) { list.innerHTML = `<div class="empty">${onlySaved ? 'Nothing saved yet. Tap ☆ Save on anything that speaks to you.' : 'Scriptures and sermon points will collect here as they go up on the screen.'}</div>`; return; }
+    items.forEach((it) => {
+      const k = keyOf(it);
+      const d = document.createElement('div'); d.className = 'item' + (notes.saved[k] ? ' saved' : '');
+      const top = document.createElement('div'); top.className = 'now-top';
+      const kd = document.createElement('div'); kd.className = 'kind ' + it.kind; kd.textContent = KIND[it.kind];
+      const st = document.createElement('button'); st.className = 'star' + (notes.saved[k] ? ' on' : ''); st.textContent = notes.saved[k] ? '★ Saved' : '☆ Save';
+      st.onclick = () => { toggleSave(it); renderService(); renderNow(); };
+      top.append(kd, st);
+      const r = document.createElement('div'); r.className = 'ref'; r.textContent = it.ref;
+      const t = document.createElement('div'); t.className = 'ntext'; t.textContent = it.text;
+      const n = document.createElement('textarea'); n.className = 'note'; n.placeholder = 'My notes…'; n.value = notes.notes[k] || '';
+      n.oninput = () => { if (n.value.trim()) notes.notes[k] = n.value; else delete notes.notes[k]; store.set(KEY, notes); };
+      d.append(top, r, t, n);
+      list.appendChild(d);
+    });
+  }
+  function toggleOnlySaved() { onlySaved = !onlySaved; $('onlySavedBtn').textContent = onlySaved ? 'Show everything' : 'Show saved only'; renderService(); }
+  async function copyNotes() {
+    const lines = [`${$('church').textContent} — ${new Date().toLocaleDateString()}`, ''];
+    shown.forEach((it) => {
+      const k = keyOf(it);
+      if (onlySaved && !notes.saved[k]) return;
+      lines.push(`${notes.saved[k] ? '★ ' : ''}${it.ref}`, it.text);
+      if (notes.notes[k]) lines.push('My note: ' + notes.notes[k]);
+      lines.push('');
+    });
+    const text = lines.join('\n');
+    try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into your notes app.'); }
+    catch (_) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copied'); } catch (__) {} ta.remove(); }
+  }
+
+  // ── Connection ──
+  function setLive(on, text) { $('pill').className = 'pill' + (on ? ' on' : ''); $('pill').textContent = text; }
+  function hello(want) { if (ch) ch.send({ type: 'broadcast', event: 'hello', payload: { id: me, lang, want: !!want } }).catch(() => {}); }
+  function applyState(s) {
+    if (s.church) { $('church').textContent = s.church; document.title = s.church + ' · Follow along'; }
+    screen = s.screen || null;
+    shown = (s.shown || []).slice();
+    (s.captions || []).forEach((c) => { if (!caps.some((x) => x.id === c.id)) caps.push({ id: c.id, en: c.en, tr: c.tr || {} }); });
+    caps.sort((a, b) => a.id - b.id);
+    renderNow(); renderCaps(); renderCount();
+    if (!$('tabSvc').hidden) renderService();
+  }
+  async function connect() {
+    if (!CODE) { $('banner').hidden = false; $('banner').textContent = 'This link is missing its code. Scan the QR code on the screen again.'; setLive(false, 'NO CODE'); return; }
+    let cfg;
+    try { cfg = await (await fetch('/api/remote/rt')).json(); } catch (_) {}
+    if (!cfg || !cfg.url) { setLive(false, 'OFFLINE'); $('banner').hidden = false; $('banner').textContent = 'Could not connect. Check your internet and reload.'; return; }
+    await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = '/vendor/supabase-2.107.0.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    const client = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+    const c = client.channel('live:' + CODE, { config: { broadcast: { self: false, ack: false } } });
+    c.on('broadcast', { event: 'state' }, ({ payload }) => { lastMsg = Date.now(); $('banner').hidden = true; applyState(payload || {}); setLive(true, 'LIVE'); })
+     .on('broadcast', { event: 'screen' }, ({ payload }) => {
+        lastMsg = Date.now(); screen = payload || null; setLive(true, 'LIVE');
+        if (screen && (screen.kind === 'verse' || screen.kind === 'point')) {
+          const last = shown[shown.length - 1];
+          if (!last || last.ref !== screen.ref || last.text !== screen.text) shown.push(screen);
+          renderCount(); if (!$('tabSvc').hidden) renderService();
+        }
+        renderNow();
+      })
+     .on('broadcast', { event: 'caption' }, ({ payload }) => { lastMsg = Date.now(); setLive(true, 'LIVE'); if (payload) addCap({ id: payload.id, en: payload.en, tr: {} }); })
+     .on('broadcast', { event: 'tr' }, ({ payload }) => { if (payload) updCap(payload.id, payload.tr || {}); })
+     .on('broadcast', { event: 'ended' }, () => { setLive(false, 'SERVICE ENDED'); $('banner').hidden = false; $('banner').textContent = 'The service has ended. Your saved scriptures and notes are under Today’s service.'; })
+     .subscribe((status) => {
+        if (status === 'SUBSCRIBED') { ch = c; hello(true); setTimeout(() => { if (!lastMsg) setLive(false, 'NOT STARTED YET'); }, 4000); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setLive(false, 'RECONNECTING');
+      });
+    setInterval(() => hello(false), 20000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') hello(true); });
+    window.addEventListener('pagehide', () => { if (ch) ch.send({ type: 'broadcast', event: 'bye', payload: { id: me } }).catch(() => {}); });
+  }
+  renderNow(); renderCount();
+  connect().catch(() => setLive(false, 'OFFLINE'));
+</script>
+</body>
+</html>

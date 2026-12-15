@@ -1252,6 +1252,24 @@
     .hl-words .hl-box.rs.re { box-shadow: inset 0 0 0 2px var(--hl); }
     .hl-hint { color: #6b7280; font-size: 12px; padding: 0 18px 14px; }
     .hl-fab[hidden], .hl-panel[hidden], .pp-sugg[hidden] { display: none; }
+    /* ── Congregation Live ── */
+    .cl-card { background: rgba(26,26,46,0.9); border: 2px solid rgba(34,211,238,.25); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+    .cl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .cl-kicker { color: #22d3ee; font-size: 11px; font-weight: 700; letter-spacing: 2px; }
+    .cl-sub { color: #9ca3af; font-size: 12px; line-height: 1.45; margin-top: 4px; }
+    .cl-row { display: flex; gap: 14px; margin-top: 12px; align-items: flex-start; }
+    .cl-qr { width: 112px; height: 112px; border-radius: 10px; background: #fff; flex-shrink: 0; }
+    .cl-info { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .cl-code { color: #9ca3af; font-size: 12px; }
+    .cl-code b { color: #fff; font-size: 18px; letter-spacing: 3px; margin-left: 4px; }
+    .cl-stat { color: #e5e7eb; font-size: 13px; font-weight: 600; }
+    .cl-stat.live::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22d3ee; margin-right: 6px; box-shadow: 0 0 0 3px rgba(34,211,238,.2); }
+    .cl-langs { color: #9ca3af; font-size: 12px; }
+    .cl-langs:empty { display: none; }
+    .cl-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+    .cl-btns .btn { padding: 6px 10px; font-size: 12px; }
+    .cl-note { color: #6b7280; font-size: 11.5px; line-height: 1.45; margin-top: 10px; }
+    #clBody[hidden] { display: none; }
     /* ── Sermon points ── */
     .sp-card { margin-top: 16px; background: rgba(26,26,46,0.9); border: 2px solid rgba(74,222,128,.22); border-radius: 12px; padding: 16px 20px 18px; }
     .sp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -2617,6 +2635,28 @@
       </div>
 
       <div class="lm-col lm-side">
+      <!-- Congregation Live: captions + the service on people's phones -->
+      <div class="cl-card" id="clCard">
+        <div class="cl-head">
+          <div><div class="cl-kicker">CONGREGATION LIVE</div><div class="cl-sub" id="clSub">Live captions in their language, and every verse and point, on their own phone</div></div>
+          <label class="svc-switch" title="Turn Congregation Live on or off"><input type="checkbox" id="clOn" onchange="toggleCongregation(this.checked)"><span class="svc-knob"></span></label>
+        </div>
+        <div id="clBody" hidden>
+          <div class="cl-row">
+            <img id="clQr" class="cl-qr" alt="QR code to join">
+            <div class="cl-info">
+              <div class="cl-code">Code <b id="clCode"></b></div>
+              <div class="cl-stat" id="clStat">Connecting…</div>
+              <div class="cl-langs" id="clLangs"></div>
+              <div class="cl-btns">
+                <button class="btn btn-secondary" onclick="showCongregationQr()">Show QR on screen</button>
+                <button class="btn btn-secondary" onclick="copyCongregationLink()">Copy link</button>
+              </div>
+            </div>
+          </div>
+          <div class="cl-note">Captions come from Live Mode, so start listening when the sermon begins. The code stays the same every week, so you can print it in the bulletin.</div>
+        </div>
+      </div>
       <!-- Chapter context (operator only) — surrounding verses for the detected verse -->
       <div id="chapterContextPanel" style="display: none; margin-top: 16px; background: rgba(26,26,46,0.9); border: 2px solid rgba(167,139,250,0.25); border-radius: 12px; padding: 20px;">
         <div style="color: #6b7280; font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 12px;">CHAPTER CONTEXT <span id="chapterContextRef" style="color: #a78bfa; letter-spacing: 0;"></span></div>
@@ -10084,7 +10124,9 @@ function flushLiveWords(all) {
     const text = words.join(' ');
     appendToReadAlong(text, []);
     if (typeof appendToServiceTranscript === 'function') appendToServiceTranscript(text);
+    congCaptionWords(text, false);
   }
+  if (all) congCaptionWords('', true);
   liveWordBuf = keep;
 }
 
@@ -10776,6 +10818,52 @@ async function savePastorPhrases() {
   try { pastorPhrases = await ipcRenderer.invoke('set-pastor-phrases', list); } catch (_) {}
   closePastorPhrases();
   loadPastorPhrases();
+}
+
+// ---- CONGREGATION LIVE ----
+let congOn = false, congInfo = null, congCapBuf = '';
+// Captions go out a sentence at a time: at . ? !, at a pause, or when a run-on gets long
+function congCaptionWords(text, pause) {
+  if (!congOn) { congCapBuf = ''; return; }
+  if (text) congCapBuf += (congCapBuf ? ' ' : '') + text;
+  const b = congCapBuf.trim();
+  if (!b) return;
+  const m = b.match(/^(.*[.?!]["”’)]?)\s+(\S.*)?$/);
+  if (m && m[1].length >= 12) { ipcRenderer.send('cong-caption', m[1]); congCapBuf = m[2] || ''; return; }
+  if ((pause && b.length >= 20) || b.length > 160) { ipcRenderer.send('cong-caption', b); congCapBuf = ''; }
+}
+async function toggleCongregation(on) {
+  const box = document.getElementById('clOn');
+  if (on) {
+    box.disabled = true;
+    const r = await ipcRenderer.invoke('cong-start');
+    box.disabled = false;
+    if (!r.success) { box.checked = false; alert('Could not start Congregation Live: ' + (r.error || 'unknown error')); return; }
+    congInfo = r; congOn = true;
+    document.getElementById('clQr').src = r.qr;
+    document.getElementById('clCode').textContent = r.code;
+    document.getElementById('clBody').hidden = false;
+  } else {
+    congOn = false; congInfo = null;
+    await ipcRenderer.invoke('cong-stop');
+    document.getElementById('clBody').hidden = true;
+  }
+}
+ipcRenderer.on('cong-status', (_e, s) => {
+  if (!s || !s.on) return;
+  const st = document.getElementById('clStat');
+  st.className = 'cl-stat' + (s.ready ? ' live' : '');
+  st.textContent = !s.ready ? 'Connecting…' : s.viewers ? `${s.viewers} ${s.viewers === 1 ? 'phone' : 'phones'} following` : 'Live, waiting for people to join';
+  document.getElementById('clLangs').textContent = s.langs && s.langs.length ? 'Translating into ' + s.langs.join(', ') : '';
+});
+async function showCongregationQr() {
+  const r = await ipcRenderer.invoke('cong-show-qr');
+  if (!r.success) alert(r.error || 'Could not show the code');
+}
+function copyCongregationLink() {
+  if (!congInfo) return;
+  try { require('electron').clipboard.writeText(congInfo.url); } catch (_) { navigator.clipboard && navigator.clipboard.writeText(congInfo.url); }
+  const b = event && event.target; if (b) { const t = b.textContent; b.textContent = 'Copied ✓'; setTimeout(() => { b.textContent = t; }, 1500); }
 }
 
 // ---- SERMON POINTS ----

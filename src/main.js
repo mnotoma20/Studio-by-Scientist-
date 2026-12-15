@@ -779,6 +779,8 @@ ipcMain.on('display-verse', (event, verseData) => {
   console.log('📺 Display verse:', verseData.ref || verseData.reference);
   const first = (verseData.verses && verseData.verses[0]) || verseData;
   remoteShown = { ref: verseData.ref || verseData.reference || first.reference || '', text: String(verseData.text || first.text || '').trim().slice(0, 240) };
+  congregation.screen({ kind: 'verse', ref: Array.isArray(verseData.verses) ? verseData.verses.map((v) => v.reference).join(' · ') : (verseData.reference || verseData.ref || ''),
+    text: Array.isArray(verseData.verses) ? verseData.verses.map((v) => v.text).join(' ') : String(verseData.text || ''), title: verseData.translation || '' });
   broadcastToDisplays('show-verse', verseData);
   setHlVerse(!Array.isArray(verseData.verses) && verseData.text ? { ref: verseData.reference || verseData.ref || '', text: String(verseData.text) } : null);
   broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
@@ -804,6 +806,7 @@ ipcMain.on('display-point', (_event, d) => {
   const text = String((d && d.text) || '').slice(0, 600);
   if (!text) return;
   remoteShown = { ref: label || 'Sermon point', text: text.slice(0, 240) };
+  congregation.screen({ kind: 'point', ref: label || 'Sermon point', text, title: String((d && d.title) || '') });
   broadcastToDisplays('show-point', { label, text, title: String((d && d.title) || '').slice(0, 80) });
   broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
 });
@@ -843,6 +846,65 @@ ipcMain.handle('ai-sermon-points', async (_event, notes) => {
   }
 });
 
+// ── Congregation Live: captions, translation and the service on people's phones ──
+const congregation = require('./congregation');
+async function congTranslate(text, langs) {
+  const r = await aiOpenAI({ kind: 'chat', body: {
+    model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: 'You translate live captions of a church service, sentence by sentence, for people following on their phones. '
+        + 'Translate the English text into each requested language: natural, simple and faithful; keep Bible names and book names as that language\'s Bible uses them. '
+        + 'The text is speech-to-text, so quietly fix obvious transcription slips. Return only a JSON object whose keys are the language codes given.' },
+      { role: 'user', content: JSON.stringify({ text, languages: Object.fromEntries(langs) }) },
+    ] } });
+  if (r._status !== 200) return null;
+  try { return JSON.parse(r.choices[0].message.content); } catch (_) { return null; }
+}
+function congUrl(code) { return `${adminBaseUrl()}/live.html?c=${code}`; }
+ipcMain.handle('cong-start', async () => {
+  try {
+    const { code } = await congregation.start({
+      church: (currentChurch && currentChurch.name) || '',
+      translate: congTranslate,
+      onStatus: (s) => { if (controlWindow && !controlWindow.isDestroyed()) controlWindow.webContents.send('cong-status', s); },
+      code: store.get('congCode') || undefined,   // same code every week, so a printed QR keeps working
+    });
+    store.set('congCode', code);
+    const url = congUrl(code);
+    const qr = await require('qrcode').toDataURL(url, { width: 300, margin: 2 });
+    return { success: true, code, url, qr };
+  } catch (e) { return { success: false, error: e.message }; }
+});
+ipcMain.handle('cong-stop', async () => { await congregation.stop(); return { success: true }; });
+ipcMain.handle('cong-status', () => congregation.status());
+ipcMain.on('cong-caption', (_event, text) => { congregation.caption(text); });
+// Put the join QR on the projector (a picture, like the logo)
+ipcMain.handle('cong-show-qr', async () => {
+  const code = store.get('congCode');
+  if (!code || !congregation.isOn()) return { success: false, error: 'Turn on Congregation Live first' };
+  const url = congUrl(code);
+  const QR = require('qrcode');
+  const qrSvg = (await QR.toString(url, { type: 'svg', margin: 1, color: { dark: '#0d0b1f', light: '#ffffff' } }))
+    .replace(/^[\s\S]*?<svg[^>]*viewBox="([^"]+)"[^>]*>/, '<svg x="1190" y="250" width="560" height="560" viewBox="$1">');
+  const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const church = esc((currentChurch && currentChurch.name) || '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs><radialGradient id="g" cx="30%" cy="30%" r="90%"><stop offset="0" stop-color="#2a1458"/><stop offset="1" stop-color="#0a0818"/></radialGradient></defs>
+    <rect width="1920" height="1080" fill="url(#g)"/>
+    <rect x="1160" y="220" width="620" height="620" rx="36" fill="#ffffff"/>
+    ${qrSvg}
+    <text x="170" y="330" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="700" fill="#c4b5fd" letter-spacing="6">${church ? church.toUpperCase() : 'FOLLOW ALONG'}</text>
+    <text x="170" y="460" font-family="Arial Black, Arial, sans-serif" font-size="96" font-weight="900" fill="#ffffff">Follow along</text>
+    <text x="170" y="570" font-family="Arial Black, Arial, sans-serif" font-size="96" font-weight="900" fill="#ffffff">on your phone</text>
+    <text x="170" y="680" font-family="Arial, Helvetica, sans-serif" font-size="40" fill="#d1d5db">Live captions in your language, every verse,</text>
+    <text x="170" y="735" font-family="Arial, Helvetica, sans-serif" font-size="40" fill="#d1d5db">and your own notes. Scan the code with your camera.</text>
+    <text x="1470" y="910" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="700" fill="#ffffff" letter-spacing="8">CODE ${esc(code)}</text>
+  </svg>`;
+  broadcastToDisplays('show-background', 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'));
+  return { success: true };
+});
+app.on('before-quit', () => { congregation.stop(); });
+
 // Live Mode: the church's own phrases that run a command ("church, next one" -> next verse)
 ipcMain.handle('get-pastor-phrases', () => store.get('pastorPhrases', []));
 ipcMain.handle('set-pastor-phrases', (_event, list) => {
@@ -861,6 +923,7 @@ ipcMain.on('set-box-layout', (_event, layout) => {
 ipcMain.on('clear-screen', () => {
   console.log('🧹 Clear display');
   remoteShown = null;
+  congregation.screen(null);
   if (remoteVideo) { remoteVideo = null; if (controlWindow && !controlWindow.isDestroyed()) controlWindow.webContents.send('video-state', { stopped: true }); }
   broadcastToDisplays('clear-display', null);
 });
@@ -953,6 +1016,7 @@ ipcMain.handle('delete-song', async (event, songId) => {
 // Display lyrics
 ipcMain.on('display-lyrics', (event, lyricsData) => {
   remoteShown = { ref: lyricsData.title || 'Song', text: String(lyricsData.lyrics || '').trim().slice(0, 240) };
+  congregation.screen({ kind: lyricsData.badgeType === 'prayer' ? 'prayer' : 'song', ref: lyricsData.title || '', text: String(lyricsData.lyrics || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ') });
   console.log('📺 Displaying lyrics:', lyricsData.title);
   broadcastToDisplays('show-lyrics', lyricsData);
   broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
@@ -1764,6 +1828,7 @@ ipcMain.handle('display-video', (_event, { path: filePath, name, loop, volume })
   }
   remoteVideo = { name: name || 'Video', playing: true, time: 0, duration: 0 };
   remoteShown = { ref: '\uD83C\uDFAC ' + remoteVideo.name, text: 'Video' };
+  congregation.screen({ kind: 'video', ref: remoteVideo.name, text: '' });
   broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
   trackEvent('video_displayed', {});
   return { success: true };
