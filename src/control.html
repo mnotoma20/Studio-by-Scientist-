@@ -11198,6 +11198,7 @@ function recapSections() {
   const d = recapData || {};
   return [
     { key: 'summary', label: 'RECAP', text: [d.big_idea ? 'Big idea: ' + d.big_idea : '', d.summary || ''].filter(Boolean).join('\n\n') },
+    { key: 'points', label: 'KEY POINTS', text: rcList(d.key_points).map((x, i) => `${i + 1}. ${x}`).join('\n') },
     { key: 'message', label: 'MESSAGE TO SEND YOUR CHURCH', text: d.message || '' },
     { key: 'quotes', label: 'QUOTES FROM THE MESSAGE', text: rcList(d.quotes).map((q) => '“' + q + '”').join('\n\n') },
     { key: 'scriptures', label: 'SCRIPTURES', text: rcList(d.scriptures).map((x) => `${x.ref}: ${x.why}`).join('\n') },

@@ -888,14 +888,17 @@ ipcMain.handle('ai-service-recap', async (_event, d) => {
   const church = (currentChurch && currentChurch.name) || 'our church';
   try {
     const r = await aiOpenAI({ kind: 'chat', body: {
-      model: 'gpt-4o-mini', temperature: 0.5, response_format: { type: 'json_object' },
+      model: 'gpt-4o', temperature: 0.4, response_format: { type: 'json_object' },   // once per service: worth the better model
       messages: [
-        { role: 'system', content: `You help a church media team turn this week's sermon into content for the church (${church}). Use only what the pastor actually said; keep the pastor's voice, wording and emphasis; do not invent stories or claims. The transcript is speech-to-text, so quietly fix slips. `
+        { role: 'system', content: `You help a church media team turn this week's sermon into content for the church (${church}). Use only what the pastor actually said; keep the pastor's voice, wording and emphasis; do not invent stories or claims. `
+          + 'The transcript is speech-to-text from a microphone in the room: it may also have caught side conversations, announcements and singing; ignore anything that is not the message. '
+          + 'It also mishears words and Bible references (e.g. "signed 1004" for Psalm 100:4, "house of winners" for "house of Israel"), so work out each passage from the words the pastor quoted, and fix the sermon title the same way if it is garbled. '
           + 'Return JSON with: "title" (the sermon title, or a fitting one), "big_idea" (one sentence), "summary" (two short paragraphs), '
           + '"quotes" (5 short, powerful lines the pastor said, lightly cleaned up, each under 25 words), '
-          + '"scriptures" (array of {"ref", "why"}: the passages used and how the pastor used each, one line), '
-          + '"questions" (6 small-group discussion questions, from easy to deep), '
-          + '"devotional" (5 days, each {"day", "title", "scripture" (a reference from the sermon), "reflection" (70-100 words), "prayer" (one sentence)}), '
+          + '"scriptures" (array of {"ref", "why"}: EVERY passage the pastor read, quoted or named, in the order he used them, and how he used each, one line), '
+          + '"key_points" (the main points of the message in order, each one short line), '
+          + '"questions" (6 small-group discussion questions about this message and its passages, from easy to deep), '
+          + '"devotional" (5 days, each {"day", "title", "scripture" (a reference from the sermon), "reflection" (70-100 words, rooted in what the pastor taught that day\'s passage means, with one practical step), "prayer" (one sentence)}), '
           + '"posts" (array of {"where": "Instagram"|"Facebook"|"X", "text"}: one each, ready to post, with a few fitting hashtags on Instagram only), '
           + '"message" (a warm message from the church to send its members on WhatsApp or by text after the service, 70-110 words, with the big idea and one scripture), '
           + '"next_steps" (3 practical things to do this week).' },
