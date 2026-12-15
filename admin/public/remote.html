@@ -422,7 +422,7 @@
     if (sg && sg.at && sg.at !== answeredAt) {
       if (sg.at !== lastSuggestAt) { lastSuggestAt = sg.at; if (navigator.vibrate) navigator.vibrate([40, 60, 40]); }
       $('lmSuggest').className = 'lm-suggest' + (sg.story ? ' story' : '');
-      $('lmSgLabel').textContent = sg.point ? 'SERMON POINT' : sg.story ? 'SOUNDS LIKE A BIBLE STORY' : 'HEARD A SCRIPTURE';
+      $('lmSgLabel').textContent = sg.song ? 'WORSHIP SONG' : sg.point ? 'SERMON POINT' : sg.story ? 'SOUNDS LIKE A BIBLE STORY' : 'HEARD A SCRIPTURE';
       $('lmSgRef').textContent = sg.ref || '';
       $('lmSgText').textContent = sg.text ? '“' + sg.text + (sg.text.length >= 220 ? '…' : '') + '”' : '';
       $('lmSuggest').hidden = false;

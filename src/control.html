@@ -1252,6 +1252,11 @@
     .hl-words .hl-box.rs.re { box-shadow: inset 0 0 0 2px var(--hl); }
     .hl-hint { color: #6b7280; font-size: 12px; padding: 0 18px 14px; }
     .hl-fab[hidden], .hl-panel[hidden], .pp-sugg[hidden] { display: none; }
+    /* ── Follow the singers ── */
+    .wf-btn { display: inline-flex; align-items: center; gap: 7px; }
+    .wf-dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; }
+    .wf-btn.on { border-color: rgba(74,222,128,.6) !important; color: #bbf7d0 !important; background: rgba(74,222,128,.1) !important; }
+    .wf-btn.on .wf-dot { background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.25); animation: pulse 1.5s ease-in-out infinite; }
     /* ── Service recap ── */
     .rc-btn { border-color: rgba(236,72,153,.4); background: rgba(236,72,153,.08); color: #f9a8d4; }
     .rc-modal { width: min(860px, 100%); }
@@ -1663,6 +1668,7 @@
       <span class="bible-ctl-sep"></span>
       <button class="btn btn-display bible-show" onclick="displayLyrics()" id="songShowBtn" disabled title="Put this section on screen (Enter)">Show</button>
       <button class="bible-ctl" onclick="displaySongAsLowerThird()" id="songLowerThirdBtn" disabled title="Show as a lower-third banner instead of full screen — for compositing over a chroma key feed">Lower third</button>
+      <button class="bible-ctl wf-btn" id="wfBtn" onclick="toggleFollowWorship()" title="Studio listens to the singers and keeps the right part of the song on screen: repeats, the bridge, and songs started on the spot"><span class="wf-dot"></span>Follow the singers</button>
       <span class="bible-ctl-grow"></span>
       <label class="song-size" title="Text size on the projector. Leave it alone and the words fill the screen on their own.">Size
         <input type="number" id="lyricsFontSize" min="16" max="300" value="48" oninput="updateLyricsPreviewSize(this.value)">
@@ -4522,7 +4528,7 @@ function pushRemoteLive() {
     auto: !!isAutoMode, advance: !!autoAdvanceEnabled,
     // what the operator would see on the laptop: the last words heard and a verse waiting for a yes
     heard: isListening ? fullTranscript.replace(/\s+/g, ' ').trim().slice(-200) : '',
-    suggest: sg ? { ref: sg.reference, text: String(sg.verse?.text || '').replace(/\s+/g, ' ').trim().slice(0, 220), story: !!sg.isStory, point: sg.point != null, at: sg.at || 0 } : null
+    suggest: sg ? { ref: sg.reference, text: String(sg.verse?.text || '').replace(/\s+/g, ' ').trim().slice(0, 220), story: !!sg.isStory, point: sg.point != null, song: !!sg.song, at: sg.at || 0 } : null
   });
 }
 // keep the phone's "hearing" line fresh while listening (the app sends its state about once a second)
@@ -10174,6 +10180,7 @@ function onLiveDelta(delta) {
 
 function runLiveAnalysis(settled) {
   if (!liveStreaming) return;
+  if (liveSongCheck(settled)) return;                  // worship: follow the singers
   if (livePhraseCheck(liveTail(), settled)) return;   // the church's own phrases ("church, next one")
   livePointCheck(settled);                             // the pastor's sermon points
   if (!liveMatcher) return;
@@ -10839,6 +10846,84 @@ async function savePastorPhrases() {
   loadPastorPhrases();
 }
 
+// ---- FOLLOW THE SINGERS ----
+// While a song is on screen and Live Mode is listening, the words being sung are matched against
+// the song's sections and the screen moves to the one being sung (repeats, the bridge, skipping
+// ahead). If the leader starts a song from the library that isn't up, Studio suggests it.
+// Sung words come through speech-to-text badly, so this matches on whole sets of words with a clear
+// margin, and never moves more than once every few seconds.
+let followWorship = false, wfMovedAt = 0, wfSuggested = {};
+const LYR_STOP = new Set('the and you your for are was with that this have from but not all who will his her its our out has had into upon than then them they there their what when where which while'.split(' '));
+const lyrWords = (t) => normPhrase(t).split(' ').filter((w) => w.length >= 3 && !LYR_STOP.has(w));
+function wfSectionScore(sec, heard) {
+  const set = new Set(lyrWords(sec.lyrics || ''));
+  const seen = new Set();
+  heard.forEach((w) => { if (set.has(w)) seen.add(w); });
+  return seen.size;
+}
+async function toggleFollowWorship(force) {
+  followWorship = typeof force === 'boolean' ? force : !followWorship;
+  document.getElementById('wfBtn').classList.toggle('on', followWorship);
+  if (followWorship && !isListening) { try { await startListening(); } catch (_) {} }
+  if (followWorship && !isListening) { followWorship = false; document.getElementById('wfBtn').classList.remove('on'); alert('Could not start listening. Check the microphone in Live Mode.'); }
+}
+function liveSongCheck(settled) {
+  if (!followWorship) return false;
+  const heard = lyrWords(liveText.slice(-260)).slice(-9);
+  const onSong = songOnScreen === 'lyrics' && currentSong && songOnScreenKey && songOnScreenKey.startsWith(currentSong.id + ':') && (currentSong.sections || []).length;
+  if (onSong) {
+    if (heard.length < 4 || Date.now() - wfMovedAt < 3500) return true;
+    // judge on the newest few words, so a change of section shows within about three sung words
+    const recent = heard.slice(-5);
+    const secs = currentSong.sections, cur = selectedSection == null ? -1 : selectedSection;
+    const curText = cur >= 0 ? normPhrase(secs[cur].lyrics || '') : '';
+    const sc = secs.map((sec) => wfSectionScore(sec, recent));
+    const curScore = cur >= 0 ? sc[cur] : 0;
+    let best = -1, bs = 0;
+    sc.forEach((v, i) => {
+      if (normPhrase(secs[i].lyrics || '') === curText) return;   // the same words again (a repeated chorus): stay put
+      const better = v > bs || (v === bs && best >= 0 && Math.abs(i - (cur + 1)) < Math.abs(best - (cur + 1)));
+      if (better) { bs = v; best = i; }
+    });
+    if (best >= 0 && bs >= 3 && bs >= curScore + 2) {
+      wfMovedAt = Date.now();
+      selectSection(best);   // a section is already up, so this puts the new one on screen
+      try { highlightInTranscript(`🎵 ${sectionLabel(secs[best], best)}`); } catch (_) {}
+    }
+    return true;   // worship: no verse or point detection from sung words
+  }
+  // a song from the library that isn't up yet?
+  if (!settled || heard.length < 6 || !songs.length) return false;
+  let hit = null;
+  for (const song of songs) {
+    if (Date.now() - (wfSuggested[song.id] || 0) < 120000) continue;
+    (song.sections || []).forEach((sec, i) => {
+      const n = wfSectionScore(sec, heard);
+      if (n >= 6 && (!hit || n > hit.n)) hit = { song, i, n };
+    });
+  }
+  if (!hit) return false;
+  wfSuggested[hit.song.id] = Date.now();
+  const sec = hit.song.sections[hit.i];
+  pendingSuggestData = { reference: hit.song.title, verse: { text: sec.lyrics || '' }, song: { id: hit.song.id, i: hit.i }, isStory: false, at: Date.now() };
+  setTimeout(pushRemoteLive, 0);
+  document.getElementById('suggestTypeLabel').textContent = 'WORSHIP SONG';
+  document.getElementById('suggestTypeLabel').style.color = '#f472b6';
+  document.getElementById('suggestBanner').style.borderColor = '#f472b6';
+  document.getElementById('suggestBanner').style.background = 'rgba(244,114,182,0.1)';
+  document.getElementById('suggestReference').textContent = hit.song.title;
+  document.getElementById('suggestVerseText').textContent = `"${String(sec.lyrics || '').replace(/\s+/g, ' ').slice(0, 120)}…"`;
+  document.getElementById('suggestBanner').style.display = 'block';
+  return true;
+}
+function showSuggestedSong(sg) {
+  if (!songs.some((x) => x.id === sg.id)) return;
+  selectSong(sg.id);
+  selectSection(sg.i);
+  displaySelectedSection();
+  wfMovedAt = Date.now();
+}
+
 // ---- SERVICE RECAP (sermon to content) ----
 // After service: what the pastor said (the Live Mode transcript), the verses and points that were on
 // screen -> a recap, quotes, discussion questions, a 5-day devotional, posts, and picture cards
@@ -11239,6 +11324,7 @@ async function saveSermonPoints() {
 function confirmDisplay() {
   if (!pendingSuggestData) return;
   if (pendingSuggestData.point != null) { showSermonPoint(pendingSuggestData.point); dismissSuggest(); return; }
+  if (pendingSuggestData.song) { showSuggestedSong(pendingSuggestData.song); dismissSuggest(); return; }
   displayVerseAndUpdateState(pendingSuggestData.verse);
   dismissSuggest();
 }
