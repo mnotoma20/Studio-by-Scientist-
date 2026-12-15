@@ -181,6 +181,24 @@
     .hl-box { padding: 0 .07em; margin: 0 -.07em; box-shadow: 0 0 0 .055em transparent; transition: box-shadow .35s ease; }
     .hl-box.on { box-shadow: 0 0 0 .055em var(--hl), 0 0 .4em color-mix(in srgb, var(--hl) 45%, transparent); }
 
+    /* Sermon points and lists: a finer slide than a Bible verse. Lighter, smaller type, a heading
+       with rules either side, numbers in the accent colour, earlier items softened and the newest
+       one easing in. Theme colours and fonts set inline still win. */
+    .pt-mode .verse-reference { display: flex; align-items: center; justify-content: center; gap: .7em; letter-spacing: .3em; font-weight: 800;
+      text-shadow: none; -webkit-text-stroke: 0; margin-bottom: 1em; animation: fadeIn .6s ease both; }
+    .pt-mode .verse-reference::before, .pt-mode .verse-reference::after { content: ""; flex: 0 0 2.4em; height: 2px; background: currentColor; opacity: .5; border-radius: 2px; }
+    .pt-mode .verse-text { font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 800; line-height: 1.16; letter-spacing: -.012em;
+      -webkit-text-stroke: 0; text-shadow: 0 2px 16px rgba(0,0,0,.5); text-wrap: balance; max-width: 84%; margin: 0 auto; }
+    .pt-mode .verse-translation { font-weight: 600; letter-spacing: .08em; opacity: .62; margin-top: 1.3em; }
+    .pt-list .verse-text { text-align: left; display: block; width: fit-content; max-width: 92%; margin: 0 auto; text-wrap: pretty; animation: none; }
+    .pt-row { display: flex; gap: .5em; align-items: baseline; margin-bottom: .45em; transition: opacity .5s ease; }
+    .pt-row > span:last-child { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
+    .pt-row:last-child { margin-bottom: 0; }
+    .pt-num { flex: 0 0 1.05em; font-size: .78em; font-weight: 800; color: var(--pt-accent, #facc15); font-variant-numeric: tabular-nums; text-align: right; }
+    .pt-row.old { opacity: .62; }
+    .pt-row.new { animation: ptIn .65s cubic-bezier(.2,.7,.2,1) both; }
+    @keyframes ptIn { from { opacity: 0; transform: translateY(.4em); } to { opacity: 1; transform: none; } }
+
     /* Lyrics keep the line breaks they were saved with (one lyric line per row). */
     .verse-text[data-lyrics] { white-space: pre-line; }
 
@@ -679,36 +697,51 @@ ipcRenderer.on('show-lyrics', (event, lyricsData) => {
 });
 
 
-// A point of the sermon: small label on top ("POINT 2"), the point large, the sermon title under it
+// A point of the sermon: small label on top ("WHAT THE NAME COVERS"), the point, the sermon title
+// under it. A list that grows while the pastor preaches is updated in place: only the new item
+// eases in, the rest of the slide stays still.
+let ptShown = null;   // { label, list } of the point slide on screen
 ipcRenderer.on('show-point', (_event, d) => {
-  useItemBackground();
-  hideAllOtherOverlays();
-  resetInlineStyles();
-  welcomeScreen.style.display = 'none';
-  prayerCombinedScreen.classList.remove('active');
-  verseScreen.classList.add('active');
-  try { hideContentBadge(); } catch (_) {}
-  if (!currentDisplayTheme) document.body.style.backgroundImage = '';
+  const lines = String(d.text || '').split('\n').filter((l) => l.trim());
+  const isList = !!d.list && lines.length > 0 && /^\d+\.\s/.test(lines[0]);
+  const growing = isList && ptShown && ptShown.list && ptShown.label === (d.label || '') && verseScreen.classList.contains('active') && verseScreen.classList.contains('pt-list');
+  if (!growing) {
+    useItemBackground();
+    hideAllOtherOverlays();
+    resetInlineStyles();
+    welcomeScreen.style.display = 'none';
+    prayerCombinedScreen.classList.remove('active');
+    verseScreen.classList.add('active');
+    try { hideContentBadge(); } catch (_) {}
+    if (!currentDisplayTheme) document.body.style.backgroundImage = '';
+  }
+  verseScreen.classList.add('pt-mode');
+  verseScreen.classList.toggle('pt-list', isList);
   verseRef.style.display = d.label ? '' : 'none';
   verseRef.textContent = d.label || '';
-  verseText.textContent = d.text || '';
   verseTrans.textContent = d.title || '';
-  // a list that builds as the pastor preaches reads best left-aligned, as one block in the middle
-  if (d.list && /\n/.test(d.text || '')) {
-    verseText.style.textAlign = 'left'; verseText.style.display = 'inline-block'; verseText.style.maxWidth = '92%';
+  delete verseText.dataset.lyrics;
+  delete verseText.dataset.userSize;
+  if (isList) {
+    const had = growing ? verseText.querySelectorAll('.pt-row').length : 0;
     verseText.textContent = '';
-    (d.text || '').split('\n').forEach((line) => {
+    lines.forEach((line, i) => {
+      const m = line.match(/^(\d+)\.\s*(.*)$/);
       const row = document.createElement('div');
-      row.style.cssText = 'padding-left:1.15em;text-indent:-1.15em;';   // wrapped words line up after the number
-      row.textContent = line;
+      row.className = 'pt-row' + (i < lines.length - 1 ? ' old' : '') + (i >= had && i === lines.length - 1 ? ' new' : '');
+      const n = document.createElement('span'); n.className = 'pt-num'; n.textContent = m ? m[1] : '•';
+      const t = document.createElement('span'); t.textContent = m ? m[2] : line;
+      row.append(n, t);
       verseText.appendChild(row);
     });
+  } else {
+    verseText.textContent = d.text || '';
   }
   verseText.dataset.wordCount = String(Math.max(1, (d.text || '').trim().split(/\s+/).filter(Boolean).length));
-  verseText.dataset.lyrics = '1';
-  delete verseText.dataset.userSize;
   if (currentDisplayTheme) applyThemeColors(currentDisplayTheme);
-  restartContentFade();
+  try { verseText.style.setProperty('--pt-accent', getComputedStyle(verseRef).color); } catch (_) {}
+  ptShown = { label: d.label || '', list: isList };
+  if (!growing) restartContentFade();
   setTimeout(() => { requestAnimationFrame(() => autoFitContent()); }, 10);
 });
 
@@ -1449,6 +1482,9 @@ function applyThemeColors(themeData) {
     // a sermon-moment list lays itself out left-aligned; everything else is centered as usual
     const vt = document.getElementById('verseText');
     if (vt) { vt.style.textAlign = ''; vt.style.display = ''; vt.style.maxWidth = ''; }
+    const vsc = document.getElementById('verseScreen');
+    if (vsc) vsc.classList.remove('pt-mode', 'pt-list');
+    ptShown = null;
   }
 
   // ---- Operator-positioned text box ----
@@ -1499,8 +1535,11 @@ function applyThemeColors(themeData) {
     // (Only while the verse screen is showing: wordCount is left over from the last verse, and without this check a prayer shown after a verse was sized as if it were that verse.)
     if (wordCount > 0 && !vt?.dataset.userSize && document.getElementById('verseScreen').classList.contains('active')) {
       const targetH = availH() - 16;
-      const refRatio = vt.dataset.lyrics ? 0.3 : 0.5; // a song title is a caption, not a headline
-      let lo = 20, hi = 480, best = 20; // low floor so very long verses shrink to fit instead of running off the screen
+      const vsc = document.getElementById('verseScreen');
+      const isPt = vsc.classList.contains('pt-mode'), isPtList = vsc.classList.contains('pt-list');
+      const refRatio = isPt ? 0.36 : vt.dataset.lyrics ? 0.3 : 0.5; // a song title is a caption, not a headline
+      // a sermon slide is read, not shouted: it stops well short of filling the screen
+      let lo = 20, hi = isPt ? Math.round(availH() * (isPtList ? 0.082 : 0.125)) : 480, best = 20; // low floor so very long verses shrink to fit instead of running off the screen
       for (let i = 0; i < 16; i++) {
         const mid = Math.floor((lo + hi) / 2);
         vt.style.fontSize = mid + 'px';
