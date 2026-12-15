@@ -169,6 +169,18 @@
       white-space: normal;
     }
 
+    /* Words the operator highlighted while the verse is up. Nothing here changes the text's size or
+       line breaks (padding is cancelled by margin), so the fitted layout stays put. */
+    .hl { border-radius: .1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .hl-marker { background-image: linear-gradient(var(--hl), var(--hl)); background-repeat: no-repeat; background-size: 0% 100%;
+      padding: 0 .08em; margin: 0 -.08em; transition: background-size .5s cubic-bezier(.3,.7,.2,1), color .3s ease .1s; }
+    .hl-marker.on { background-size: 100% 100%; color: #15120a !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
+    .hl-underline { text-decoration-line: underline; text-decoration-color: transparent; text-decoration-thickness: .09em;
+      text-underline-offset: .14em; text-decoration-skip-ink: none; transition: text-decoration-color .35s ease; }
+    .hl-underline.on { text-decoration-color: var(--hl); }
+    .hl-box { padding: 0 .07em; margin: 0 -.07em; box-shadow: 0 0 0 .055em transparent; transition: box-shadow .35s ease; }
+    .hl-box.on { box-shadow: 0 0 0 .055em var(--hl), 0 0 .4em color-mix(in srgb, var(--hl) 45%, transparent); }
+
     /* Lyrics keep the line breaks they were saved with (one lyric line per row). */
     .verse-text[data-lyrics] { white-space: pre-line; }
 
@@ -511,6 +523,44 @@
   });
 
   // Listen for verse display
+  // ── Highlighting: the operator clicks words of the verse on screen in the control window ──
+  // marks[i] = { c: colour, s: 'marker' | 'underline' | 'box' } or null, one per word. Runs of words
+  // with the same mark become one span (one continuous stroke). Only newly marked runs animate in.
+  let hlState = null;   // { el, text, prev }
+  ipcRenderer.on('verse-highlight', (_e, d) => {
+    if (!hlState || !d || !Array.isArray(d.marks)) return;
+    const el = hlState.el;
+    if (!verseScreen.classList.contains('active') || verseText.dataset.lyrics || !el.isConnected) return;
+    if (String(d.text).replace(/[\n\r\t]+/g, ' ').replace(/\s+/g, ' ').trim() !== hlState.text || el.textContent !== hlState.text) return;
+    const words = hlState.text.split(' ');
+    const ok = (m) => m && /^#[0-9a-f]{6}$/i.test(m.c) && ['marker', 'underline', 'box'].includes(m.s);
+    const marks = words.map((_, i) => (ok(d.marks[i]) ? d.marks[i] : null));
+    const same = (a, b) => !!a && !!b && a.c === b.c && a.s === b.s;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < words.length;) {
+      const m = marks[i];
+      let j = i;
+      if (m) while (j + 1 < words.length && same(marks[j + 1], m)) j++;
+      if (!m) frag.append(words[i]);
+      else {
+        const span = document.createElement('span');
+        span.className = 'hl hl-' + m.s;
+        span.style.setProperty('--hl', m.c);
+        span.textContent = words.slice(i, j + 1).join(' ');
+        let fresh = false;
+        for (let k = i; k <= j; k++) if (!same(hlState.prev[k], m)) fresh = true;
+        if (!fresh) span.classList.add('on');
+        frag.append(span);
+      }
+      if (j < words.length - 1) frag.append(' ');
+      i = j + 1;
+    }
+    el.textContent = '';
+    el.append(frag);
+    hlState.prev = marks;
+    requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll('.hl:not(.on)').forEach((x) => x.classList.add('on'))));
+  });
+
   ipcRenderer.on('show-verse', (event, verse) => {
   useItemBackground();
     console.log('📺 Received verse:', verse);
@@ -528,6 +578,7 @@
 
     // Update content — supports either a single verse or a `verses` array (multi-verse display)
     verseRef.style.display = ''; // verses always show the reference
+    hlState = null;
     if (Array.isArray(verse.verses) && verse.verses.length) {
       const list = verse.verses;
       verseRef.textContent = list.map(v => v.reference).join('  •  ');
@@ -543,6 +594,7 @@
       verseText.textContent = cleanText;
       verseTrans.textContent = `(${verse.translation})`;
       verseText.dataset.wordCount = cleanText.split(/\s+/).length;
+      hlState = { el: verseText, text: cleanText, prev: [] };
       // Second language (Settings): same verse again, smaller, underneath.
       if (verse.second && verse.second.text) {
         const secText = String(verse.second.text).replace(/[\n\r\t]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -554,6 +606,7 @@
         verseText.textContent = '';
         verseText.appendChild(first);
         verseText.appendChild(second);
+        hlState = { el: first, text: cleanText, prev: [] };
         verseTrans.textContent = `(${verse.translation} · ${verse.second.translation})`;
         verseText.dataset.wordCount = (cleanText + ' ' + secText).split(/\s+/).length;
       }

@@ -1212,6 +1212,71 @@
     .tour-hole, .tour-card { transition: none; }
   }
 
+    /* ── Highlight on screen (operator marks words of the verse on the projector) ── */
+    .hl-fab { position: fixed; right: 18px; bottom: 72px; z-index: 9997; display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(250,204,21,.55); background: rgba(26,26,46,.96); color: #fde68a;
+      font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer; box-shadow: 0 8px 30px rgba(250,204,21,.18); transition: transform .15s, border-color .15s; }
+    .hl-fab:hover { transform: translateY(-1px); border-color: #facc15; }
+    .hl-fab svg { width: 16px; height: 16px; }
+    .hl-panel { position: fixed; right: 18px; bottom: 72px; z-index: 9999; width: min(520px, calc(100vw - 36px)); max-height: calc(100vh - 110px);
+      display: flex; flex-direction: column; background: #161628; border: 1px solid rgba(167,139,250,.35); border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.55); overflow: hidden; }
+    .hl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; }
+    .hl-kicker { color: #facc15; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; }
+    .hl-ref { color: #fff; font-weight: 700; font-size: 16px; margin-top: 2px; }
+    .hl-live { display: inline-flex; align-items: center; gap: 6px; color: #9ca3af; font-size: 11px; font-weight: 600; margin-top: 4px; }
+    .hl-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.2); }
+    .hl-x { background: none; border: 0; color: #9ca3af; cursor: pointer; padding: 4px; border-radius: 6px; }
+    .hl-x:hover { color: #fff; background: rgba(255,255,255,.06); }
+    .hl-tools { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-top: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06); background: rgba(0,0,0,.18); flex-wrap: wrap; }
+    .hl-tool { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid transparent; background: none; color: #cbd5e1; cursor: pointer; }
+    .hl-tool:hover { background: rgba(255,255,255,.06); color: #fff; }
+    .hl-tool.on { background: rgba(167,139,250,.18); border-color: rgba(167,139,250,.5); color: #fff; }
+    .hl-tool svg { width: 16px; height: 16px; }
+    .hl-sep { width: 1px; height: 22px; background: rgba(255,255,255,.1); margin: 0 4px; }
+    .hl-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; background: var(--c); box-shadow: inset 0 0 0 2px #161628; }
+    .hl-dot.on { border-color: var(--c); }
+    .hl-grow { flex: 1; }
+    .hl-words { padding: 16px 18px; color: #e5e7eb; font-size: 19px; line-height: 1.75; overflow-y: auto; user-select: none; -webkit-user-select: none; }
+    .hl-w { cursor: pointer; border-radius: 4px; }
+    .hl-w:hover { background: rgba(255,255,255,.07); }
+    .hl-w.sel { background: rgba(167,139,250,.35); }
+    /* a marked phrase reads as one stroke: the gaps between its words are marked too, ends are rounded */
+    .hl-words .hl-marker { background: var(--hl); color: #15120a; border-radius: 0; }
+    .hl-words .hl-underline { text-decoration: underline; text-decoration-color: var(--hl); text-decoration-thickness: 3px; text-underline-offset: 4px; border-radius: 0; }
+    .hl-words .hl-box { border-radius: 0; box-shadow: inset 0 2px 0 var(--hl), inset 0 -2px 0 var(--hl); }
+    .hl-words .rs { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+    .hl-words .re { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+    .hl-words .hl-box.rs { box-shadow: inset 2px 0 0 var(--hl), inset 0 2px 0 var(--hl), inset 0 -2px 0 var(--hl); }
+    .hl-words .hl-box.re { box-shadow: inset -2px 0 0 var(--hl), inset 0 2px 0 var(--hl), inset 0 -2px 0 var(--hl); }
+    .hl-words .hl-box.rs.re { box-shadow: inset 0 0 0 2px var(--hl); }
+    .hl-hint { color: #6b7280; font-size: 12px; padding: 0 18px 14px; }
+    .hl-fab[hidden], .hl-panel[hidden], .pp-sugg[hidden] { display: none; }
+    /* ── Pastor's phrases ── */
+    .pp-btn { display: inline-flex; align-items: center; gap: 8px; margin: -12px 0 24px; padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(167,139,250,.35); background: rgba(167,139,250,.08); color: #c4b5fd; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .pp-btn:hover { background: rgba(167,139,250,.16); color: #fff; }
+    .pp-btn svg { width: 15px; height: 15px; }
+    .pp-btn b { color: #fff; font-weight: 700; }
+    .pp-backdrop { position: fixed; inset: 0; z-index: 10000; background: rgba(5,5,15,.6); display: grid; place-items: center; padding: 20px; }
+    .pp-modal { width: min(560px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column; background: #161628; border: 1px solid rgba(167,139,250,.35); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.55); }
+    .pp-modal h3 { margin: 0; color: #fff; font-size: 18px; }
+    .pp-modal p { margin: 6px 0 0; color: #9ca3af; font-size: 13px; line-height: 1.5; }
+    .pp-top { padding: 18px 20px 12px; }
+    .pp-list { padding: 4px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .pp-row { display: grid; grid-template-columns: 1fr auto 190px auto; gap: 8px; align-items: center; }
+    .pp-row input, .pp-row select { background: #0f0f1e; border: 1px solid rgba(167,139,250,.25); color: #fff; border-radius: 8px; padding: 9px 10px; font-size: 13px; min-width: 0; }
+    .pp-row input:focus, .pp-row select:focus { outline: none; border-color: #a78bfa; }
+    .pp-arrow { color: #6b7280; }
+    .pp-del { background: none; border: 0; color: #6b7280; cursor: pointer; font-size: 16px; padding: 6px; border-radius: 6px; }
+    .pp-del:hover { color: #fca5a5; background: rgba(239,68,68,.1); }
+    .pp-empty { color: #6b7280; font-size: 13px; padding: 10px 0; }
+    .pp-sugg { padding: 12px 20px 0; }
+    .pp-sugg-label { color: #6b7280; font-size: 11px; font-weight: 700; letter-spacing: 1px; margin-bottom: 8px; }
+    .pp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pp-chip { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: #d1d5db; border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+    .pp-chip:hover { border-color: #a78bfa; color: #fff; }
+    .pp-chip i { font-style: normal; color: #a78bfa; }
+    .pp-foot { display: flex; gap: 8px; justify-content: space-between; align-items: center; padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.06); margin-top: 14px; }
   </style>
   <link rel="stylesheet" href="aurora.css">
 </head>
@@ -1352,6 +1417,25 @@
   <span style="width:10px;height:10px;border-radius:50%;background:#ec4899;animation:pulse 1.5s ease-in-out infinite;"></span>
   Listening for scripture
   <span style="color:#9ca3af;font-weight:500;font-size:12px;">Tap to return</span>
+</div>
+<button id="hlFab" class="hl-fab" hidden onclick="openHighlighter()" title="Highlight words of the verse on the screen (H)"><i data-lucide="highlighter"></i> Highlight</button>
+<div id="hlPanel" class="hl-panel" hidden>
+  <div class="hl-head">
+    <div><div class="hl-kicker">HIGHLIGHT ON SCREEN</div><div class="hl-ref" id="hlRef"></div><div class="hl-live">Changes show on the projector straight away</div></div>
+    <button class="hl-x" onclick="closeHighlighter()" title="Close (Esc)" aria-label="Close"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+  </div>
+  <div class="hl-tools">
+    <button class="hl-tool" data-hls="marker" onclick="setHlStyle('marker')" title="Marker"><i data-lucide="highlighter"></i></button>
+    <button class="hl-tool" data-hls="underline" onclick="setHlStyle('underline')" title="Underline"><i data-lucide="underline"></i></button>
+    <button class="hl-tool" data-hls="box" onclick="setHlStyle('box')" title="Box"><i data-lucide="square"></i></button>
+    <span class="hl-sep"></span>
+    <span id="hlColors" style="display:inline-flex;gap:6px;"></span>
+    <span class="hl-grow"></span>
+    <button class="hl-tool" onclick="undoHighlight()" title="Undo (Ctrl+Z)"><i data-lucide="undo-2"></i></button>
+    <button class="hl-tool" onclick="clearHighlights()" title="Remove all highlights"><i data-lucide="eraser"></i></button>
+  </div>
+  <div class="hl-words" id="hlWords"></div>
+  <div class="hl-hint">Click a word, or drag across a phrase. Click a highlighted part again to remove it.</div>
 </div>
 <div id="tourLayer"></div>
 
@@ -2411,6 +2495,7 @@
       <div id="modeDescription" style="padding: 10px 16px; background: rgba(236,72,153,0.1); border-radius: 8px; margin-bottom: 24px; font-size: 13px; color: #9ca3af;">
         <strong style="color: #ec4899;">Suggest Mode:</strong> When a scripture is detected, a confirmation banner appears. You click to display.
       </div>
+      <button class="pp-btn" onclick="openPastorPhrases()" title="Phrases your pastor says that move the screen"><i data-lucide="message-square-quote"></i> Pastor's phrases <b id="ppCount"></b></button>
 
       </div>
 
@@ -9977,7 +10062,9 @@ function onLiveDelta(delta) {
 }
 
 function runLiveAnalysis(settled) {
-  if (!liveStreaming || !liveMatcher) return;
+  if (!liveStreaming) return;
+  if (livePhraseCheck(liveTail(), settled)) return;   // the church's own phrases ("church, next one")
+  if (!liveMatcher) return;
   const tail = liveTail();
   const words = tail.trim().split(/\s+/).filter(Boolean);
   checkVerseCompletion(words.slice(-10).join(' '));      // keeps auto-advance working
@@ -10387,6 +10474,232 @@ function toggleAutoAdvance() {
   document.getElementById('autoAdvanceThumb').style.left = autoAdvanceEnabled ? '25px' : '3px';
   if (!autoAdvanceEnabled) stopVerseCompletionTracking();
   pushRemoteLive();
+}
+
+// ---- HIGHLIGHT ON SCREEN ----
+// When a single verse is on the projector, the operator can mark words in it: click a word or drag
+// across a phrase. Marks go to the screen at once (main.js checks they are for the verse still up).
+const HL_COLORS = ['#facc15', '#22d3ee', '#4ade80', '#fb923c', '#f472b6'];
+let hlVerse = null, hlMarks = [], hlHistory = [], hlStyle = 'marker', hlColor = HL_COLORS[0], hlDrag = null;
+const hlWordsOf = (t) => String(t || '').replace(/[\n\r\t]+/g, ' ').replace(/\s+/g, ' ').trim().split(' ');
+ipcRenderer.on('onscreen-verse', (_e, v) => {
+  hlVerse = v && v.text ? v : null;
+  hlMarks = []; hlHistory = []; hlDrag = null;   // a new verse on screen starts clean
+  document.getElementById('hlFab').hidden = !hlVerse;
+  if (!hlVerse) closeHighlighter();
+  else if (!document.getElementById('hlPanel').hidden) renderHighlighter();
+});
+function openHighlighter() {
+  if (!hlVerse) return;
+  document.getElementById('hlPanel').hidden = false;
+  document.getElementById('hlFab').hidden = true;
+  renderHighlighter();
+}
+function closeHighlighter() {
+  document.getElementById('hlPanel').hidden = true;
+  document.getElementById('hlFab').hidden = !hlVerse;
+}
+function setHlStyle(st) { hlStyle = st; renderHighlighter(); }
+function setHlColor(c) { hlColor = c; renderHighlighter(); }
+function renderHighlighter() {
+  if (!hlVerse) return;
+  document.getElementById('hlRef').textContent = hlVerse.ref || 'Verse on screen';
+  document.querySelectorAll('.hl-tool[data-hls]').forEach((b) => b.classList.toggle('on', b.dataset.hls === hlStyle));
+  const colors = document.getElementById('hlColors');
+  colors.innerHTML = '';
+  HL_COLORS.forEach((c) => {
+    const d = document.createElement('button');
+    d.className = 'hl-dot' + (c === hlColor ? ' on' : '');
+    d.style.setProperty('--c', c);
+    d.title = 'Colour';
+    d.onclick = () => setHlColor(c);
+    colors.appendChild(d);
+  });
+  const box = document.getElementById('hlWords');
+  box.innerHTML = '';
+  const lo = hlDrag ? Math.min(hlDrag.a, hlDrag.b) : -1, hi = hlDrag ? Math.max(hlDrag.a, hlDrag.b) : -1;
+  const same = (a, b) => !!a && !!b && a.c === b.c && a.s === b.s;
+  const words = hlWordsOf(hlVerse.text);
+  words.forEach((w, i) => {
+    const sp = document.createElement('span');
+    const m = hlMarks[i];
+    const sel = i >= lo && i <= hi;
+    const joinNext = !sel && same(m, hlMarks[i + 1]) && !(i + 1 >= lo && i + 1 <= hi);
+    sp.className = 'hl-w' + (m && !sel ? ' hl-' + m.s + (same(m, hlMarks[i - 1]) && !(i - 1 >= lo && i - 1 <= hi) ? '' : ' rs') + (joinNext ? '' : ' re') : '') + (sel ? ' sel' : '');
+    if (m) sp.style.setProperty('--hl', m.c);
+    sp.textContent = w;
+    sp.dataset.i = i;
+    box.appendChild(sp);
+    if (i === words.length - 1) return;
+    if (joinNext) {
+      const gap = document.createElement('span');
+      gap.className = 'hl-' + m.s;
+      gap.style.setProperty('--hl', m.c);
+      gap.textContent = ' ';
+      box.appendChild(gap);
+    } else box.appendChild(document.createTextNode(' '));
+  });
+  try { lucide.createIcons(); } catch (_) {}
+}
+function sendHighlights() {
+  if (!hlVerse) return;
+  ipcRenderer.send('verse-highlight', { text: hlVerse.text, marks: hlMarks });
+}
+function applyHighlightRange(a, b) {
+  const n = hlWordsOf(hlVerse.text).length;
+  const lo = Math.max(0, Math.min(a, b)), hi = Math.min(n - 1, Math.max(a, b));
+  const before = hlMarks.slice();
+  const mine = (m) => m && m.c === hlColor && m.s === hlStyle;
+  if (lo === hi && mine(hlMarks[lo])) {
+    // clicking a highlighted part again removes that whole stretch
+    let s0 = lo, e0 = lo;
+    while (s0 > 0 && mine(hlMarks[s0 - 1])) s0--;
+    while (e0 < n - 1 && mine(hlMarks[e0 + 1])) e0++;
+    for (let k = s0; k <= e0; k++) hlMarks[k] = null;
+  } else if (lo === hi && hlMarks[lo]) {
+    hlMarks[lo] = null;
+  } else {
+    for (let k = lo; k <= hi; k++) hlMarks[k] = { c: hlColor, s: hlStyle };
+  }
+  hlHistory.push(before);
+  if (hlHistory.length > 50) hlHistory.shift();
+  sendHighlights();
+}
+function undoHighlight() {
+  if (!hlHistory.length) return;
+  hlMarks = hlHistory.pop();
+  sendHighlights(); renderHighlighter();
+}
+function clearHighlights() {
+  if (!hlMarks.some(Boolean)) return;
+  hlHistory.push(hlMarks.slice()); hlMarks = [];
+  sendHighlights(); renderHighlighter();
+}
+(function wireHighlighter() {
+  const box = document.getElementById('hlWords');
+  const idx = (e) => { const t = e.target.closest && e.target.closest('.hl-w'); return t ? +t.dataset.i : null; };
+  box.addEventListener('mousedown', (e) => { const i = idx(e); if (i === null || e.button !== 0) return; e.preventDefault(); hlDrag = { a: i, b: i }; renderHighlighter(); });
+  box.addEventListener('mouseover', (e) => { if (!hlDrag) return; const i = idx(e); if (i !== null && i !== hlDrag.b) { hlDrag.b = i; renderHighlighter(); } });
+  document.addEventListener('mouseup', () => {
+    if (!hlDrag) return;
+    const d = hlDrag; hlDrag = null;
+    applyHighlightRange(d.a, d.b);
+    renderHighlighter();
+  });
+  document.addEventListener('keydown', (e) => {
+    const open = !document.getElementById('hlPanel').hidden;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName) || (document.activeElement && document.activeElement.isContentEditable);
+    if (open && e.key === 'Escape') { closeHighlighter(); return; }
+    if (open && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); undoHighlight(); return; }
+    if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'h' && hlVerse && !open) { e.preventDefault(); openHighlighter(); }
+  });
+})();
+
+// ---- PASTOR'S PHRASES ----
+// The church's own phrases that run a command while Live Mode listens, e.g. "church, next one" ->
+// next verse, "let us see" -> show the verse that is waiting. Matched on whole words in what was
+// just said; each phrase fires once, then listening carries on from after it.
+const PHRASE_ACTIONS = { next: 'Next verse', prev: 'Previous verse', show: 'Show the waiting verse', skip: 'Skip the waiting verse', clear: 'Clear the screen', logo: 'Show the logo' };
+const PHRASE_SUGGESTIONS = [['church next one', 'next'], ['next one', 'next'], ['let us see', 'show'], ['let us read', 'show'], ['go back one', 'prev'], ['the verse before', 'prev']];
+let pastorPhrases = [], phraseLastAt = 0, ppDraft = null;
+const normPhrase = (t) => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+async function loadPastorPhrases() {
+  try { pastorPhrases = (await ipcRenderer.invoke('get-pastor-phrases')) || []; } catch (_) { pastorPhrases = []; }
+  const c = document.getElementById('ppCount');
+  if (c) c.textContent = pastorPhrases.length ? `· ${pastorPhrases.length}` : '';
+}
+loadPastorPhrases();
+function livePhraseCheck(tail, settled) {
+  if (!pastorPhrases.length) return false;
+  const t = ' ' + normPhrase(tail) + ' ';
+  for (const p of pastorPhrases) {
+    const ph = normPhrase(p.phrase);
+    if (!ph) continue;
+    const at = t.lastIndexOf(' ' + ph + ' ');
+    if (at < 0) continue;
+    // wait until the phrase is finished: a pause, or the next word has started
+    if (!settled && !t.slice(at + ph.length + 2).trim()) return true;
+    liveOffset = liveText.length;
+    if (Date.now() - phraseLastAt < 2500) return true;
+    phraseLastAt = Date.now();
+    runPhraseAction(p.action, p.phrase);
+    return true;
+  }
+  return false;
+}
+function runPhraseAction(action, phrase) {
+  let did = true;
+  if (action === 'next') handleNavCommand('NAV:NEXT');
+  else if (action === 'prev') handleNavCommand('NAV:PREV');
+  else if (action === 'show') { if (pendingSuggestData) confirmDisplay(); else did = false; }
+  else if (action === 'skip') { if (pendingSuggestData) dismissSuggest(); else did = false; }
+  else if (action === 'clear') { try { clearScreen(); } catch (_) { ipcRenderer.send('clear-screen'); } }
+  else if (action === 'logo') { try { showLogoNow(); } catch (_) {} }
+  else did = false;
+  if (did) highlightInTranscript(`🗣 “${phrase}” → ${PHRASE_ACTIONS[action]}`);
+}
+function openPastorPhrases() {
+  ppDraft = pastorPhrases.map((p) => ({ ...p }));
+  const wrap = document.createElement('div');
+  wrap.className = 'pp-backdrop'; wrap.id = 'ppBackdrop';
+  wrap.innerHTML = `<div class="pp-modal" role="dialog" aria-label="Pastor's phrases">
+    <div class="pp-top"><h3>Pastor's phrases</h3>
+      <p>Words your pastor says that should move the screen while Live Mode is listening. Studio already understands “next verse”, “previous verse” and “verse 12”. Add the way <i>your</i> pastor says it.</p></div>
+    <div class="pp-list" id="ppList"></div>
+    <div class="pp-sugg"><div class="pp-sugg-label">QUICK ADD</div><div class="pp-chips" id="ppChips"></div></div>
+    <div class="pp-foot"><button class="btn btn-secondary" onclick="ppAdd('', 'next')">+ Add a phrase</button>
+      <span style="display:flex;gap:8px;"><button class="btn btn-secondary" onclick="closePastorPhrases()">Cancel</button><button class="btn btn-primary" onclick="savePastorPhrases()">Save</button></span></div>
+  </div>`;
+  wrap.addEventListener('mousedown', (e) => { if (e.target === wrap) closePastorPhrases(); });
+  document.body.appendChild(wrap);
+  renderPastorPhrases();
+}
+function renderPastorPhrases() {
+  const list = document.getElementById('ppList');
+  if (!list) return;
+  list.innerHTML = '';
+  if (!ppDraft.length) list.innerHTML = '<div class="pp-empty">No phrases yet. Add one, or tap a quick add below.</div>';
+  ppDraft.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'pp-row';
+    const inp = document.createElement('input');
+    inp.value = p.phrase; inp.placeholder = 'e.g. church, next one'; inp.maxLength = 60;
+    inp.oninput = () => { p.phrase = inp.value; };
+    const arrow = document.createElement('span'); arrow.className = 'pp-arrow'; arrow.textContent = '→';
+    const sel = document.createElement('select');
+    Object.entries(PHRASE_ACTIONS).forEach(([k, label]) => { const o = document.createElement('option'); o.value = k; o.textContent = label; sel.appendChild(o); });
+    sel.value = p.action; sel.onchange = () => { p.action = sel.value; };
+    const del = document.createElement('button'); del.className = 'pp-del'; del.textContent = '✕'; del.title = 'Remove';
+    del.onclick = () => { ppDraft.splice(i, 1); renderPastorPhrases(); };
+    row.append(inp, arrow, sel, del);
+    list.appendChild(row);
+  });
+  const chips = document.getElementById('ppChips');
+  chips.innerHTML = '';
+  const have = new Set(ppDraft.map((p) => normPhrase(p.phrase)));
+  PHRASE_SUGGESTIONS.filter(([ph]) => !have.has(ph)).forEach(([ph, act]) => {
+    const c = document.createElement('button');
+    c.className = 'pp-chip';
+    c.innerHTML = `“${ph}” <i>→ ${PHRASE_ACTIONS[act]}</i>`;
+    c.onclick = () => ppAdd(ph, act);
+    chips.appendChild(c);
+  });
+  if (!chips.children.length) chips.parentElement.hidden = true;
+}
+function ppAdd(phrase, action) {
+  ppDraft.push({ phrase, action });
+  renderPastorPhrases();
+  if (!phrase) { const ins = document.querySelectorAll('#ppList input'); if (ins.length) ins[ins.length - 1].focus(); }
+}
+function closePastorPhrases() { const b = document.getElementById('ppBackdrop'); if (b) b.remove(); ppDraft = null; }
+async function savePastorPhrases() {
+  const seen = new Set();
+  const list = ppDraft.filter((p) => { const n = normPhrase(p.phrase); if (!n || seen.has(n)) return false; seen.add(n); return true; });
+  // longest first, so "church next one" wins over "next one"
+  list.sort((a, b) => normPhrase(b.phrase).length - normPhrase(a.phrase).length);
+  try { pastorPhrases = await ipcRenderer.invoke('set-pastor-phrases', list); } catch (_) {}
+  closePastorPhrases();
+  loadPastorPhrases();
 }
 
 // ---- SUGGEST MODE ----

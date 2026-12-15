@@ -527,7 +527,17 @@ async function createDisplayWindows() {
 }
 
 // Broadcast a message to all display windows (or just those matching a profile)
+// The verse the operator can highlight words in: a single verse on the main screen. Anything else
+// that takes the screen ends it. The control window shows/hides its Highlight button from this.
+let hlVerse = null;
+const HL_ENDERS = new Set(['show-lyrics', 'show-prayer-combined', 'show-background', 'show-video', 'show-verse-multi', 'show-pptx-slide', 'show-slide-deck-page', 'clear-display']);
+function setHlVerse(v) {
+  hlVerse = v;
+  if (controlWindow && !controlWindow.isDestroyed()) controlWindow.webContents.send('onscreen-verse', v);
+}
+
 function broadcastToDisplays(channel, data, profileFilter = null) {
+  if (!profileFilter && hlVerse && HL_ENDERS.has(channel)) setHlVerse(null);
   for (const { window: win, config } of displayWindows) {
     if (!win || win.isDestroyed()) continue;
     if (profileFilter && config.content_profile !== profileFilter) continue;
@@ -770,6 +780,7 @@ ipcMain.on('display-verse', (event, verseData) => {
   const first = (verseData.verses && verseData.verses[0]) || verseData;
   remoteShown = { ref: verseData.ref || verseData.reference || first.reference || '', text: String(verseData.text || first.text || '').trim().slice(0, 240) };
   broadcastToDisplays('show-verse', verseData);
+  setHlVerse(!Array.isArray(verseData.verses) && verseData.text ? { ref: verseData.reference || verseData.ref || '', text: String(verseData.text) } : null);
   broadcastToDisplays('item-went-live', { startedAt: Date.now() }, 'confidence');
   trackEvent('verse_displayed', { reference: verseData.reference || verseData.ref, translation: verseData.translation });
 });
@@ -779,6 +790,23 @@ ipcMain.on('display-verse', (event, verseData) => {
 // A schedule item's own theme (prayers), sent just before the item
 ipcMain.on('set-item-theme', (_event, theme) => {
   broadcastToDisplays('set-item-theme', theme && typeof theme === 'object' ? theme : null);
+});
+
+// Words the operator highlighted in the verse on screen: [{ c: '#rrggbb', s: 'marker'|'underline'|'box' } | null] per word
+ipcMain.on('verse-highlight', (_event, d) => {
+  if (!hlVerse || !d || String(d.text) !== hlVerse.text || !Array.isArray(d.marks)) return;
+  broadcastToDisplays('verse-highlight', { text: hlVerse.text, marks: d.marks.slice(0, 400) });
+});
+
+// Live Mode: the church's own phrases that run a command ("church, next one" -> next verse)
+ipcMain.handle('get-pastor-phrases', () => store.get('pastorPhrases', []));
+ipcMain.handle('set-pastor-phrases', (_event, list) => {
+  const ok = ['next', 'prev', 'show', 'skip', 'clear', 'logo'];
+  const clean = (Array.isArray(list) ? list : [])
+    .map((p) => ({ phrase: String((p && p.phrase) || '').trim().slice(0, 60), action: String((p && p.action) || '') }))
+    .filter((p) => p.phrase && ok.includes(p.action)).slice(0, 40);
+  store.set('pastorPhrases', clean);
+  return clean;
 });
 
 ipcMain.on('set-box-layout', (_event, layout) => {
