@@ -1342,6 +1342,15 @@
     .sp-moments { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.06); }
     .sp-moments b { display: block; color: #e5e7eb; font-size: 13px; }
     .sp-moments span { display: block; color: #9ca3af; font-size: 12px; line-height: 1.45; margin-top: 2px; }
+    .mm-caught { margin-top: 12px; }
+    .mm-caught-head { color: #fbbf24; font-size: 10.5px; font-weight: 800; letter-spacing: 1.6px; margin-bottom: 8px; }
+    .mm-caught-head span { color: #6b7280; font-weight: 500; letter-spacing: 0; margin-left: 6px; }
+    .mm-caught-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+    .mm-chip { display: flex; gap: 10px; align-items: baseline; text-align: left; padding: 8px 12px; border-radius: 9px; cursor: pointer; background: rgba(251,191,36,.06); border: 1px solid rgba(251,191,36,.22); color: #e5e7eb; font-size: 12.5px; line-height: 1.4; }
+    .mm-chip:hover { background: rgba(251,191,36,.13); }
+    .mm-chip.live { border-color: #fbbf24; background: rgba(251,191,36,.16); }
+    .mm-chip small { color: #fbbf24; font-size: 10px; font-weight: 800; letter-spacing: 1px; white-space: nowrap; text-transform: uppercase; }
+    .mm-chip i { color: #6b7280; font-style: normal; font-size: 11px; margin-left: auto; white-space: nowrap; }
     .sp-drop { outline: 2px dashed #4ade80 !important; outline-offset: 2px; }
     .sp-field { padding: 0 20px; display: flex; flex-direction: column; gap: 6px; }
     .sp-field label { color: #9ca3af; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
@@ -2640,7 +2649,7 @@
 
       <!-- Last displayed card -->
       <div id="lastDisplayedCard" style="display: none; margin-top: 16px; background: rgba(26,26,46,0.9); border: 2px solid rgba(236,72,153,0.3); border-radius: 12px; padding: 16px;">
-        <div style="color: #ec4899; font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 8px;">NOW ON PROJECTOR</div>
+        <div id="lastDisplayedKicker" style="color: #ec4899; font-size: 11px; font-weight: 700; letter-spacing: 2px; margin-bottom: 8px;">NOW ON PROJECTOR</div>
         <div id="lastDisplayedRef" style="color: #a78bfa; font-size: 15px; font-weight: 600; margin-bottom: 6px;"></div>
         <div id="lastDisplayedText" style="color: #d1d5db; font-size: 13px; line-height: 1.6; font-style: italic;"></div>
       </div>
@@ -2704,6 +2713,7 @@
           <div><b>Strong moments</b><span id="mmState">Listens for "how to…", "3 ways to…", "first… second…", "write this down", a line said twice, and puts it up as a slide. No notes needed.</span></div>
           <label class="svc-switch" title="Catch the pastor's strong moments as slides"><input type="checkbox" id="mmOn" onchange="setMoments(this.checked)"><span class="svc-knob"></span></label>
         </div>
+        <div id="mmCaughtWrap" class="mm-caught" hidden><div class="mm-caught-head">CAUGHT TODAY <span>tap one to put it back up</span></div><div id="mmCaught" class="mm-caught-list"></div></div>
       </div>
 
       </div>
@@ -11142,6 +11152,44 @@ function showMoment(m) {
   ipcRenderer.send('display-point', { label: m.label, text: m.text, title: (sermon && sermon.title) || '', list: !!m.list });
   spOnScreen = -1; renderSermonCard();
   try { highlightInTranscript(`💡 ${m.label || m.text}`); } catch (_) {}
+  noteOnProjector('STRONG MOMENT', m.label || '', m.text, '#fbbf24');
+  // remember it for the "Caught today" list; a growing list replaces its earlier version
+  const key = m.list ? 'list:' + (mmList ? mmList.heading : m.label) : 'm:' + m.text;
+  const old = mmCaught.findIndex((x) => x.key === key);
+  if (old >= 0) mmCaught.splice(old, 1);
+  mmCaught.unshift({ key, m: { ...m }, at: Date.now() });
+  if (mmCaught.length > 30) mmCaught.pop();
+  mmLiveKey = key;
+  renderMomentsCaught();
+}
+let mmCaught = [], mmLiveKey = '';
+function renderMomentsCaught() {
+  const wrap = document.getElementById('mmCaughtWrap'), box = document.getElementById('mmCaught');
+  if (!wrap || !box) return;
+  wrap.hidden = !mmCaught.length;
+  box.innerHTML = '';
+  mmCaught.forEach((c) => {
+    const b = document.createElement('button');
+    b.className = 'mm-chip' + (c.key === mmLiveKey ? ' live' : '');
+    const kind = document.createElement('small'); kind.textContent = c.m.list ? 'List' : (c.m.label || 'Moment');
+    const t = document.createElement('span'); t.textContent = c.m.list ? (c.m.label || c.m.text) + (c.m.label ? ' · ' + c.m.text.split('\n').length + ' items' : '') : c.m.text;
+    const tm = document.createElement('i'); tm.textContent = c.key === mmLiveKey ? 'ON SCREEN' : new Date(c.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    b.append(kind, t, tm);
+    b.title = 'Put this back on screen';
+    b.onclick = () => { ipcRenderer.send('display-point', { label: c.m.label, text: c.m.text, title: (sermon && sermon.title) || '', list: !!c.m.list }); mmLiveKey = c.key; spOnScreen = -1; renderSermonCard(); renderMomentsCaught(); noteOnProjector('STRONG MOMENT', c.m.label || '', c.m.text, '#fbbf24'); };
+    box.appendChild(b);
+  });
+}
+// the "NOW ON PROJECTOR" card on the control panel, for points and moments as well as verses
+function noteOnProjector(kicker, title, text, color) {
+  const card = document.getElementById('lastDisplayedCard');
+  if (!card) return;
+  card.style.display = 'block';
+  card.style.borderColor = color ? color + '66' : '';
+  const k = document.getElementById('lastDisplayedKicker');
+  k.textContent = 'NOW ON PROJECTOR · ' + kicker; k.style.color = color || '#ec4899';
+  document.getElementById('lastDisplayedRef').textContent = title || '';
+  document.getElementById('lastDisplayedText').textContent = String(text || '').replace(/\n/g, '  ·  ');
 }
 function presentMoment(m) {
   // a list that is already up keeps growing on screen without asking again
@@ -11458,6 +11506,8 @@ function showSermonPoint(i) {
   spOnScreen = i; spShownAt[i] = Date.now();
   renderSermonCard();
   try { highlightInTranscript(`📌 ${spLabel(i)}`); } catch (_) {}
+  mmLiveKey = ''; renderMomentsCaught();
+  noteOnProjector('SERMON POINT', g || spLabel(i), p.text, '#4ade80');
 }
 function presentSermonPoint(i) {
   if (isAutoMode) { showSermonPoint(i); return; }
@@ -11767,7 +11817,7 @@ function highlightInTranscript(label) {
   if (!transcriptEl) return;
   const badge = document.createElement('span');
   badge.style.cssText = 'display:inline-block;padding:2px 10px;background:rgba(236,72,153,0.3);border:1px solid rgba(236,72,153,0.6);border-radius:12px;color:#ec4899;font-size:12px;font-weight:700;margin:0 4px;';
-  badge.textContent = `📖 ${label}`;
+  badge.textContent = /^[A-Za-z0-9]/.test(label) ? `📖 ${label}` : label;   // points, moments, songs bring their own icon
   transcriptEl.appendChild(badge);
   transcriptEl.scrollTop = transcriptEl.scrollHeight;
 }
@@ -11827,6 +11877,9 @@ function copyRecapShare(btn) {
 
 function addToRecentDetections(reference, verseText) {
   document.getElementById('lastDisplayedCard').style.display = 'block';
+  document.getElementById('lastDisplayedCard').style.borderColor = '';
+  { const k = document.getElementById('lastDisplayedKicker'); if (k) { k.textContent = 'NOW ON PROJECTOR'; k.style.color = '#ec4899'; } }
+  if (typeof mmLiveKey !== 'undefined' && mmLiveKey) { mmLiveKey = ''; renderMomentsCaught(); }
   document.getElementById('lastDisplayedRef').textContent = reference;
   const preview = verseText ? verseText.trim().substring(0, 120) : '';
   document.getElementById('lastDisplayedText').textContent = preview ? `"${preview}${verseText.trim().length > 120 ? '...' : ''}"` : '';
