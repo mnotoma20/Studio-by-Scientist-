@@ -1342,6 +1342,18 @@
     .sp-moments { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.06); }
     .sp-moments b { display: block; color: #e5e7eb; font-size: 13px; }
     .sp-moments span { display: block; color: #9ca3af; font-size: 12px; line-height: 1.45; margin-top: 2px; }
+    .stl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stl-opt { text-align: left; padding: 10px 12px; border-radius: 9px; cursor: pointer; background: #0f0f1e; border: 1px solid rgba(167,139,250,0.2); color: #e5e7eb; display: flex; flex-direction: column; gap: 3px; }
+    .stl-opt b { font-size: 13px; } .stl-opt span { font-size: 11px; color: #8b84b8; line-height: 1.35; }
+    .stl-opt.on { border-color: #4ade80; background: rgba(74,222,128,.08); } .stl-opt.on b { color: #4ade80; }
+    .pm-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 24px; padding: 10px 12px; border-radius: 10px; background: rgba(250,204,21,.06); border: 1px solid rgba(250,204,21,.25); }
+    .pm-bar > b { color: #facc15; font-size: 11px; letter-spacing: 1.5px; white-space: nowrap; }
+    .pm-bar input { flex: 1; min-width: 160px; padding: 7px 10px; background: rgba(15,15,30,.8); border: 1px solid rgba(250,204,21,.3); border-radius: 7px; color: #fff; font-size: 13px; outline: none; }
+    .pm-chip { padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(250,204,21,.35); background: transparent; color: #fde68a; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .pm-chip:hover { background: rgba(250,204,21,.12); }
+    .pm-send { padding: 7px 14px; border-radius: 7px; border: none; background: #facc15; color: #111; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .pm-clear { padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(255,255,255,.15); background: transparent; color: #9ca3af; font-size: 12px; cursor: pointer; }
+    .pm-live { color: #111; background: #facc15; border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 800; }
     .mm-caught { margin-top: 12px; }
     .mm-caught-head { color: #fbbf24; font-size: 10.5px; font-weight: 800; letter-spacing: 1.6px; margin-bottom: 8px; }
     .mm-caught-head span { color: #6b7280; font-weight: 500; letter-spacing: 0; margin-left: 6px; }
@@ -2628,6 +2640,20 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px;">
       <button class="pp-btn" style="margin:0;" onclick="openPastorPhrases()" title="Phrases your pastor says that move the screen"><i data-lucide="message-square-quote"></i> Pastor's phrases <b id="ppCount"></b></button>
+      </div>
+      <!-- Message to the pastor screen (Stage Display) -->
+      <div class="pm-bar" id="pmBar">
+        <b>TO THE PASTOR</b>
+        <input id="pmInput" maxlength="140" placeholder="Type a message for the pastor screen" onkeydown="if(event.key==='Enter') sendPastorMessage()">
+        <button class="pm-send" onclick="sendPastorMessage()">Send</button>
+        <span id="pmLive" class="pm-live" hidden>ON HIS SCREEN</span>
+        <button class="pm-clear" id="pmClear" onclick="sendPastorMessage('')" hidden>Clear</button>
+        <span style="flex-basis:100%;height:0;"></span>
+        <button class="pm-chip" onclick="sendPastorMessage('5 minutes left')">5 minutes left</button>
+        <button class="pm-chip" onclick="sendPastorMessage('Time to wrap up')">Time to wrap up</button>
+        <button class="pm-chip" onclick="sendPastorMessage('Your mic is off')">Your mic is off</button>
+        <button class="pm-chip" onclick="sendPastorMessage('Slow down a little')">Slow down a little</button>
+        <button class="pm-chip" onclick="sendPastorMessage('Next slide is ready')">Next slide is ready</button>
       </div>
 
       </div>
@@ -11500,7 +11526,26 @@ function spLabel(i) {
   if (sermon.points.some((x) => x.label)) return '';
   return `Point ${i + 1}`;
 }
+function sendPastorMessage(text) {
+  const input = document.getElementById('pmInput');
+  const t = (text === undefined ? input.value : text).trim();
+  ipcRenderer.send('stage-message', t);
+  if (text === undefined || t) input.value = t;
+  if (!t) input.value = '';
+  document.getElementById('pmLive').hidden = !t;
+  document.getElementById('pmClear').hidden = !t;
+}
+// the pastor screen's notes column: his points, the one on screen and the one coming up
+function pushStageNotes() {
+  const pts = sermon.points || [];
+  const next = pts.findIndex((_, i) => i > spOnScreen && !spShownAt[i]);
+  ipcRenderer.send('stage-notes', pts.length ? {
+    title: sermon.title || '', points: pts.map((p) => ({ label: spGroup(pts.indexOf(p)) || (p.label && !/^point\s*\d+$/i.test(p.label) ? p.label : ''), text: p.text })),
+    current: spOnScreen, next, shown: Object.keys(spShownAt).map(Number),
+  } : null);
+}
 function renderSermonCard() {
+  try { pushStageNotes(); } catch (_) {}
   const list = document.getElementById('spList');
   if (!list) return;
   const has = sermon.points.length > 0;
@@ -12776,6 +12821,17 @@ function renderScreenCards() {
             </div>
             `}
           </div>
+          ${config.content_profile === 'confidence' ? `
+          <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(167,139,250,0.1);">
+            <label style="color: #6b7280; font-size: 11px; font-weight: 700; letter-spacing: 1px; display: block; margin-bottom: 6px;">PASTOR SCREEN LAYOUT</label>
+            <div class="stl-grid">
+              ${[['preacher', 'Preacher', 'What is on screen, his notes with the current and next point, clock and timer'],
+                 ['classic', 'Classic', 'What is on screen, clock, item timer and up next'],
+                 ['words', 'Words only', 'Just the words on screen, as big as possible'],
+                 ['clock', 'Clock & timer', 'A giant clock and the countdown']].map(([v, t, d]) => `
+                <button class="stl-opt${(config.stage_layout || 'preacher') === v ? ' on' : ''}" onclick="setStageLayout(${config.screen_index}, '${v}')"><b>${t}</b><span>${d}</span></button>`).join('')}
+            </div>
+          </div>` : ''}
           ${!config.ndi_enabled ? `
           <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(167,139,250,0.1);">
             <div>
@@ -12830,6 +12886,14 @@ async function toggleScreen(screenIndex) {
   config.enabled = !config.enabled;
   ipcRenderer.send('toggle-screen', { screenIndex, enabled: config.enabled });
   await ipcRenderer.invoke('save-screen-config', config);
+  renderScreenCards();
+}
+
+function setStageLayout(screenIndex, layout) {
+  const config = screenConfigsLocal.find(c => c.screen_index === screenIndex);
+  if (!config) return;
+  config.stage_layout = layout;
+  ipcRenderer.send('set-stage-layout', { screenIndex, layout });
   renderScreenCards();
 }
 

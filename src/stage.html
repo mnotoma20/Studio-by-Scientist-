@@ -259,6 +259,48 @@
       white-space: nowrap;
       font-family: Arial, sans-serif;
     }
+
+    /* ── Pastor screen layouts (chosen per screen in Screens) ── */
+    #modesWrap { position: relative; flex: 1; min-width: 0; height: 100%; }
+    #mainContent { display: flex; }
+    #notesPanel { display: none; width: 38%; flex-shrink: 0; border-left: 1px solid rgba(255,255,255,0.08); padding: 3vh 2.2vw; overflow: hidden; flex-direction: column; gap: 1.4vh; font-family: Arial, sans-serif; }
+    body.lay-preacher #notesPanel { display: flex; }
+    #notesKicker { font-size: 1.6vh; letter-spacing: .4vh; color: #4ade80; font-weight: 800; }
+    #notesTitle { font-size: 3vh; font-weight: 800; color: #fff; line-height: 1.15; }
+    #notesList { display: flex; flex-direction: column; gap: 1vh; overflow: hidden; }
+    .n-row { display: flex; gap: 1vw; align-items: baseline; font-size: 2.7vh; line-height: 1.25; color: rgba(255,255,255,.38); padding: .7vh .8vw; border-radius: .8vh; }
+    .n-row b { font-family: 'Arial Black', Arial, sans-serif; min-width: 1.6em; color: rgba(255,255,255,.3); }
+    .n-row small { display: block; font-size: 1.5vh; letter-spacing: .25vh; color: rgba(255,255,255,.35); text-transform: uppercase; margin-bottom: .2vh; }
+    .n-row.done { color: rgba(255,255,255,.22); }
+    .n-row.live { color: #fff; background: rgba(74,222,128,.14); box-shadow: inset .4vw 0 0 #4ade80; font-size: 3.1vh; font-weight: 700; }
+    .n-row.live b { color: #4ade80; }
+    .n-row.next { color: rgba(255,255,255,.85); box-shadow: inset .25vw 0 0 rgba(255,255,255,.4); }
+    .n-row.next::after { content: 'NEXT'; margin-left: auto; font-size: 1.4vh; letter-spacing: .3vh; color: rgba(255,255,255,.55); font-weight: 800; align-self: center; }
+    #notesEmpty { font-size: 2.2vh; color: rgba(255,255,255,.25); line-height: 1.4; }
+    body.lay-words #topBar, body.lay-words #nextItemBar { display: none; }
+    body.lay-clock #mainContent, body.lay-clock #nextItemBar, body.lay-clock #topBar { display: none; }
+    #bigClock { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; }
+    body.lay-clock #bigClock { display: flex; }
+    #bigClockTime { font-size: min(17vw, 34vh); line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
+    #bigClockCount { font-size: min(12vw, 26vh); line-height: 1; font-variant-numeric: tabular-nums; color: #4ade80; }
+    #bigClockCount.warn { color: #fbbf24; } #bigClockCount.over { color: #f87171; }
+    #bigClockLabel { font-family: monospace; font-size: 2.2vh; letter-spacing: .8vh; color: rgba(255,255,255,.4); }
+    #countWrap { display: none; align-items: baseline; gap: 10px; }
+    #topBar.counting #elapsedWrap { display: none; }   /* the countdown takes the item timer's place */
+    body.lay-preacher #clock { font-size: min(6vw, 13vh); }
+    body.lay-preacher #countTimer { font-size: min(6vw, 13vh); }
+    #countWrap.on { display: flex; }
+    #countLabel { font-size: 18px; font-family: monospace; color: rgba(255,255,255,0.45); letter-spacing: 4px; }
+    #countTimer { font-size: min(4.6vw, 10vh); line-height: 1; font-variant-numeric: tabular-nums; color: #4ade80; min-width: 5ch; text-align: right; }
+    #countTimer.warn { color: #fbbf24; } #countTimer.over { color: #f87171; }
+    /* sermon point / strong moment */
+    #pointLabel { font-size: clamp(22px, 2.4vw, 46px); letter-spacing: 4px; color: #4ade80; text-transform: uppercase; margin-bottom: 22px; font-weight: 900; }
+    #pointText { color: #fff; line-height: 1.22; font-weight: 900; white-space: pre-line; max-width: 94%; }
+    /* message from the media desk */
+    #msgBanner { display: none; position: fixed; left: 2vw; right: 2vw; top: 2vh; z-index: 50; background: #facc15; color: #111; border-radius: 1.6vh; padding: 2.2vh 3vw; font-size: min(5.5vw, 9vh); line-height: 1.1; text-align: center; font-weight: 900; box-shadow: 0 1vh 5vh rgba(0,0,0,.6); animation: msgPulse 1.2s ease-in-out 3; }
+    #msgBanner.on { display: block; }
+    #msgBanner small { display: block; font-family: monospace; font-size: 1.8vh; letter-spacing: .5vh; color: rgba(0,0,0,.55); margin-bottom: .6vh; font-weight: 700; }
+    @keyframes msgPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
   </style>
 </head>
 <body>
@@ -270,10 +312,14 @@
       <span id="elapsedLabel">ELAPSED</span>
       <div id="elapsedTimer">—:——</div>
     </div>
+    <div id="countWrap"><span id="countLabel">TIMER</span><div id="countTimer">0:00</div></div>
   </div>
+  <div id="msgBanner"><small>FROM THE MEDIA DESK</small><span id="msgText"></span></div>
+  <div id="bigClock"><div id="bigClockTime">00:00</div><div id="bigClockLabel" hidden>TIME LEFT</div><div id="bigClockCount" hidden>0:00</div></div>
 
   <!-- ── Main content area ──────────────── -->
   <div id="mainContent">
+  <div id="modesWrap">
 
     <!-- Idle -->
     <div id="welcomeMode" class="mode active">
@@ -313,6 +359,20 @@
       <img id="infoImg" />
     </div>
 
+    <!-- Sermon point / strong moment -->
+    <div id="pointMode" class="mode">
+      <div id="pointLabel"></div>
+      <div id="pointText"></div>
+    </div>
+
+  </div>
+  <!-- The pastor's notes, with where he is (Preacher layout) -->
+  <div id="notesPanel">
+    <div id="notesKicker">YOUR NOTES</div>
+    <div id="notesTitle"></div>
+    <div id="notesList"></div>
+    <div id="notesEmpty">Sermon points uploaded in Live Mode show here, with the one on screen highlighted and the next one marked.</div>
+  </div>
   </div>
 
   <!-- ── Bottom strip ────────────────────── -->
@@ -355,7 +415,7 @@
   });
 
   // ── Mode switching ───────────────────────────────────────────────
-  const MODES = ['welcomeMode', 'verseMode', 'lyricsMode', 'prayerMode', 'infoMode', 'slideMode'];
+  const MODES = ['welcomeMode', 'verseMode', 'lyricsMode', 'prayerMode', 'infoMode', 'slideMode', 'pointMode'];
 
   function showMode(id) {
     MODES.forEach(m => {
@@ -581,6 +641,99 @@
   ipcRenderer.on('set-next-item', (_e, data) => {
     document.getElementById('nextItemTitle').textContent = data.title || '—';
   });
+
+  // ── Pastor screen: layout, sermon notes, points, message, countdown ──
+  const LAYOUTS = ['preacher', 'classic', 'words', 'clock'];
+  function setLayout(l) {
+    const lay = LAYOUTS.includes(l) ? l : 'classic';
+    LAYOUTS.forEach((x) => document.body.classList.toggle('lay-' + x, x === lay));
+    // the content column changed width: fit the words again
+    requestAnimationFrame(() => document.querySelectorAll('.mode.active [data-fit]').forEach((el) => autoFitEl(el, +el.dataset.fit, 14)));
+  }
+  ipcRenderer.on('stage-layout', (_e, l) => setLayout(l));
+
+  function renderNotes(n) {
+    const list = document.getElementById('notesList');
+    const pts = (n && n.points) || [];
+    document.getElementById('notesTitle').textContent = (n && n.title) || '';
+    document.getElementById('notesEmpty').style.display = pts.length ? 'none' : '';
+    list.innerHTML = '';
+    // keep the one on screen in view: a few before it, the rest after
+    const cur = n ? n.current : -1, next = n ? n.next : -1;
+    const start = Math.max(0, Math.min((cur >= 0 ? cur : next) - 2, pts.length - 7));
+    pts.slice(Math.max(0, start), Math.max(0, start) + 8).forEach((p, k) => {
+      const i = Math.max(0, start) + k;
+      const row = document.createElement('div');
+      row.className = 'n-row' + (i === cur ? ' live' : i === next ? ' next' : (n.shown || []).includes(i) ? ' done' : '');
+      const b = document.createElement('b'); b.textContent = i + 1;
+      const t = document.createElement('span');
+      if (p.label) { const sm = document.createElement('small'); sm.textContent = p.label; t.appendChild(sm); }
+      t.appendChild(document.createTextNode(p.text));
+      row.append(b, t); list.appendChild(row);
+    });
+  }
+  ipcRenderer.on('stage-notes', (_e, n) => renderNotes(n));
+
+  ipcRenderer.on('show-point', (_e, d) => {
+    document.getElementById('pointLabel').textContent = d.label || (d.list ? '' : 'Sermon point');
+    const el = document.getElementById('pointText');
+    el.textContent = d.text || '';
+    const wc = (d.text || '').split(/\s+/).length;
+    const basePx = wc <= 8 ? 120 : wc <= 16 ? 96 : wc <= 30 ? 76 : 60;
+    el.style.fontSize = basePx + 'px'; el.dataset.fit = basePx;
+    showMode('pointMode');
+    requestAnimationFrame(() => autoFitEl(el, basePx, 14));
+  });
+
+  ipcRenderer.on('stage-message', (_e, text) => {
+    const b = document.getElementById('msgBanner');
+    document.getElementById('msgText').textContent = text || '';
+    b.classList.remove('on'); void b.offsetWidth;
+    if (text) b.classList.add('on');
+  });
+
+  // schedule countdown: seconds, or { endTime: "10:30 AM" }
+  let countEnd = null;
+  function fmtLeft(ms) {
+    const neg = ms < 0, s = Math.floor(Math.abs(ms) / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return (neg ? '+' : '') + (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0');
+  }
+  function parseClock(t) {
+    const m = /^(\d{1,2}):(\d{2})\s*(am|pm)?$/i.exec(String(t).trim());
+    if (!m) return null;
+    let h = +m[1]; const ap = (m[3] || '').toLowerCase();
+    if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0;
+    const d = new Date(); d.setHours(h, +m[2], 0, 0);
+    if (d.getTime() < Date.now() - 6 * 3600000) d.setDate(d.getDate() + 1);
+    return d.getTime();
+  }
+  ipcRenderer.on('start-countdown', (_e, v) => {
+    countEnd = (v && typeof v === 'object' && v.endTime) ? parseClock(v.endTime) : (isFinite(+v) && +v > 0 ? Date.now() + (+v) * 1000 : null);
+    tickCount();
+  });
+  ipcRenderer.on('stop-countdown', () => { countEnd = null; tickCount(); });
+  function tickCount() {
+    const wrap = document.getElementById('countWrap'), el = document.getElementById('countTimer');
+    const big = document.getElementById('bigClockCount'), bl = document.getElementById('bigClockLabel');
+    const on = countEnd !== null;
+    wrap.classList.toggle('on', on); big.hidden = !on; bl.hidden = !on;
+    document.getElementById('topBar').classList.toggle('counting', on);
+    if (on) {
+      const left = countEnd - Date.now(), txt = fmtLeft(left);
+      const cls = left < 0 ? 'over' : left < 60000 ? 'warn' : '';
+      el.textContent = txt; el.className = cls; big.textContent = txt; big.className = cls;
+    }
+    document.getElementById('bigClockTime').textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+  setInterval(tickCount, 500);
+
+  ipcRenderer.invoke('stage-init').then((st) => {
+    if (!st) return;
+    setLayout(st.layout);
+    renderNotes(st.notes);
+    if (st.message) ipcRenderer.emit('stage-message', {}, st.message);
+  }).catch(() => setLayout('preacher'));
+  setLayout('preacher');
   </script>
 
 </body>

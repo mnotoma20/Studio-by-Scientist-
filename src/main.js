@@ -422,12 +422,39 @@ function getDefaultScreenConfigs() {
 // preferences belong to the physical setup, and this avoids a schema change.
 function applyStoredTimers(configs) {
   const timers = store.get('screenTimers', {});
+  const layouts = store.get('stageLayouts', {});
   for (const c of configs) {
     const v = timers[c.screen_index];
     c.show_timer = (v === false) ? false : true;
+    c.stage_layout = layouts[c.screen_index] || 'preacher';   // pastor screen layout, per machine like the timer
   }
   return configs;
 }
+
+// ---- Pastor screen (Stage Display): the pastor's notes, a message from the media desk, the layout ----
+let stageNotes = null, stageMessage = '';
+ipcMain.handle('stage-init', (event) => {
+  const entry = displayWindows.find((d) => d.window && !d.window.isDestroyed() && d.window.webContents === event.sender);
+  return { layout: (entry && entry.config.stage_layout) || 'preacher', notes: stageNotes, message: stageMessage };
+});
+ipcMain.on('set-stage-layout', (_event, { screenIndex, layout }) => {
+  const ok = ['preacher', 'classic', 'words', 'clock'].includes(layout) ? layout : 'preacher';
+  const layouts = store.get('stageLayouts', {});
+  layouts[screenIndex] = ok;
+  store.set('stageLayouts', layouts);
+  const config = screenConfigs.find((c) => c.screen_index === screenIndex);
+  if (config) config.stage_layout = ok;
+  const entry = displayWindows.find((d) => d.screenIndex === screenIndex);
+  if (entry) { entry.config.stage_layout = ok; if (entry.window && !entry.window.isDestroyed()) entry.window.webContents.send('stage-layout', ok); }
+});
+ipcMain.on('stage-notes', (_event, notes) => {
+  stageNotes = notes || null;
+  broadcastToDisplays('stage-notes', stageNotes, 'confidence');
+});
+ipcMain.on('stage-message', (_event, text) => {
+  stageMessage = String(text || '').slice(0, 140);
+  broadcastToDisplays('stage-message', stageMessage, 'confidence');
+});
 
 async function loadScreenConfigs() {
   try {
@@ -3119,7 +3146,7 @@ ipcMain.handle('save-screen-config', async (event, config) => {
       timers[config.screen_index] = config.show_timer;
       store.set('screenTimers', timers);
     }
-    const { show_timer, ...dbConfig } = config;
+    const { show_timer, stage_layout, ...dbConfig } = config;   // both live in the local store
 
     const churchId = currentChurch?.id || null;
     const { data: existing } = await supabase
