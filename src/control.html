@@ -10378,8 +10378,8 @@ function renderLiveCandidates(cands, ref) {
     rows.appendChild(row);
   });
   panel.style.display = 'block';
+  // stays up with the last matches heard, so they can still be tapped a minute later
   clearTimeout(liveCandTimer);
-  liveCandTimer = setTimeout(() => { panel.style.display = 'none'; }, 12000);
 }
 
 let liveFallbackReason = '';
@@ -10436,6 +10436,7 @@ async function startListeningChunked() {
     updateMicUI(true);
     startLevelMonitor(stream);
     fullTranscript = '';
+    liveText = ''; liveOffset = 0; congCapBuf = '';
 
     function startChunk() {
       if (!isListening) return;
@@ -10484,6 +10485,7 @@ async function startListeningChunked() {
           if (typeof appendToServiceTranscript === 'function') appendToServiceTranscript(result.text);
           checkVerseCompletion(result.text);
           detectAndHandleReference(result.text);
+          chunkedLiveExtras(result.text);
         }
       };
 
@@ -10503,6 +10505,22 @@ async function startListeningChunked() {
     isListening = false;
     updateMicUI(false);
   }
+}
+
+// Standard (slower) listening sends a few seconds of speech at a time. Feed each piece through the
+// same features as live listening, so sermon points, strong moments, captions and the heard-verse
+// matches still work when live listening is unavailable.
+function chunkedLiveExtras(text) {
+  if (liveStreaming || !text) return;
+  liveText += (liveText ? ' ' : '') + text;
+  if (liveText.length > 6000) { const cut = liveText.length - 3000; liveText = liveText.slice(cut); liveOffset = Math.max(0, liveOffset - cut); }
+  try { congCaptionWords(text, true); } catch (_) {}
+  try { if (!liveSongCheck(true)) livePointCheck(true); } catch (_) {}
+  try {
+    const m = liveMatcherReady();
+    const cands = m.match(liveText.slice(-400), { cursor: livePassage.book ? livePassage : null });
+    if (cands.length && cands[0].confidence === 'strong') renderLiveCandidates(cands, null);
+  } catch (_) {}
 }
 
 function stopListening() {
@@ -11066,7 +11084,7 @@ function setMoments(on) {
 }
 setTimeout(() => setMoments(momentsOn), 0);
 function momentOnSentence(sent) {
-  if (!momentsOn || !liveStreaming) return;
+  if (!momentsOn || !isListening) return;
   if (followWorship && songOnScreen === 'lyrics') return;   // worship, not preaching
   const n = normPhrase(sent);
   const words = n.split(' ').filter(Boolean);
@@ -11099,7 +11117,9 @@ async function askMoment(kind, ctx, latest) {
   mmLastAt = Date.now();
   if (kind === 'list') {
     if (!r.heading) return;
-    mmList = { heading: String(r.heading).slice(0, 80), items: r.item ? [String(r.item).slice(0, 120)] : [], at: Date.now() };
+    // "three ways to walk in authority" is the heading, not item one; only "...: first, pray" carries one
+    const firstToo = r.item && /\b(first(ly)?|number one|the first)\b/.test(normPhrase(latest));
+    mmList = { heading: String(r.heading).slice(0, 80), items: firstToo ? [String(r.item).slice(0, 120)] : [], at: Date.now() };
     presentMoment(mmListSlide());
   } else if (kind === 'item' && mmList) {
     if (!r.text) return;
