@@ -1051,6 +1051,34 @@ ipcMain.handle('read-sermon-notes-file', async (_event, givenPath) => {
 // ── Strong moments: no notes, the pastor's key statements become slides as he preaches ──
 // The app spots the cue words ("three ways to…", "first…", "write this down", a line said twice);
 // the AI decides if it really is a point to remember and words the slide in the pastor's words.
+// Strong moments, second net: every ~40 s of preaching the AI reads the stretch just preached and
+// picks out what belongs on screen even when no trigger phrase was said ("What is in thanksgiving",
+// "The secret to being outstanding in life is understanding").
+ipcMain.handle('ai-moment-scan', async (_event, d) => {
+  const recent = String((d && d.recent) || '').slice(-2600);
+  const shown = (Array.isArray(d && d.shown) ? d.shown : []).slice(-12).map((s) => '- ' + String(s).slice(0, 140)).join('\n');
+  const list = d && d.list ? `\nA list is already on screen: "${String(d.list.heading).slice(0, 80)}" with ${(d.list.items || []).map((x) => `"${String(x).slice(0, 80)}"`).join(', ') || 'no items yet'}.` : '';
+  try {
+    const r = await aiOpenAI({ kind: 'chat', body: {
+      model: 'gpt-4o-mini', temperature: 0.1, response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: 'You run the projector for a church while the pastor preaches. Below is what he said in roughly the last minute (live speech-to-text, so fix obvious slips). '
+          + 'Your job: every time he says something that would bless or teach the congregation, it goes on screen, so they can see it and write it down. '
+          + 'That includes any teaching truth, principle, promise, revelation, instruction, warning, declaration or memorable line, however he phrases it, and any teaching heading or question he is answering ("What is in thanksgiving", "Why we praise"). '
+          + 'Pick the ONE best new thing from what he just said:\n'
+          + '- "list": a teaching heading or question he is answering in parts, with the parts he has given so far. The heading keeps his own words ("What is in thanksgiving", not a reworded title). Each part is one of his answers as a short statement, never a question.\n'
+          + '- "statement": one teaching line ("Thanksgiving triggers a reminder in God of what remains for Him to do", "The secret to being outstanding in life is understanding").\n'
+          + 'If a list is already on screen and he just gave its next part, return that list with the new part added. '
+          + 'show is false only when he said nothing of teaching value: worship singing, prayer, greetings, announcements, jokes, filler ("can I get an amen"), only story details, or only things already on screen. '
+          + 'Use the pastor\'s own words, cleaned into a short slide line. Never invent. '
+          + 'Return JSON: {"show": true|false, "type": "list"|"statement", "heading": list title, at most 7 words, "items": the parts said so far (each at most 12 words, may be empty), "label": for a statement a 1-3 word label like "Key truth", "text": the statement, at most 16 words}' },
+        { role: 'user', content: `Already on screen today:\n${shown || '(nothing yet)'}${list}\n\nThe last minute of the sermon:\n${recent}` },
+      ] } });
+    if (r._status !== 200) return { show: false, error: (r.error && (r.error.message || r.error)) || r._status };
+    return JSON.parse(r.choices[0].message.content);
+  } catch (e) { return { show: false, error: e.message }; }
+});
+
 ipcMain.handle('ai-moment', async (_event, d) => {
   const kind = ['list', 'item', 'emphasis', 'repeat'].includes(d && d.kind) ? d.kind : 'emphasis';
   const ctx = String((d && d.context) || '').slice(-1500), latest = String((d && d.latest) || '').slice(-600);

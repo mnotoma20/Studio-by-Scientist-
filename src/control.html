@@ -11084,9 +11084,9 @@ async function uploadSermonNotes(inEditor, filePath) {
 let momentsOn = true;
 try { momentsOn = localStorage.getItem('momentsOn') !== '0'; } catch (_) {}
 let mmRecent = [], mmBusy = false, mmLastAt = 0, mmList = null, mmAwait = null;
-const MM_LIST = /\b(how (to|do you|do we|can you|can we)|ways? (in which|to|that|we|you|of)|(\d+|two|three|four|five|six|seven|some|few) (keys|steps|things|ways|reasons|principles|lessons|truths|signs|marks|secrets|habits)\b)/;
+const MM_LIST = /\b(how (to|do you|do we|can you|can we)|ways? (in which|to|that|we|you|of)|(\d+|two|three|four|five|six|seven|some|few) (keys|steps|things|ways|reasons|principles|lessons|truths|signs|marks|secrets|habits|benefits|blessings)\b|what (is|are) (in|inside|the (benefits|blessings|power|secrets?|keys?|wonders?|reasons?)) |(benefits|blessings|wonders|secrets|rewards|dangers) of\b|why (we|you) (should|must|need to))/;
 const MM_ITEM = /^(and )?(so )?(the )?(first(ly)?|second(ly)?|third(ly)?|fourth(ly)?|fifth(ly)?|number (one|two|three|four|five|six|1|2|3|4|5|6)|next|the next (one|thing|way|key|step)|another (way|thing|key|reason|step)|the last (one|thing|way|key)|finally|lastly)\b/;
-const MM_EMPH = /\b(write (this|that|it) down|if you (remember|forget|get) (nothing|everything|anything) else|here'?s the (key|thing|truth|point)|the key is|say (it|this) with me|repeat after me|(tell|turn to) (your|the person next to you|somebody)|hear me|i need you to (know|understand|get this|hear this)|the truth is|don'?t miss this|mark (this|my words)|underline (this|that)|catch this|get this)\b/;
+const MM_EMPH = /\b(write (this|that|it) down|if you (remember|forget|get) (nothing|everything|anything) else|here'?s the (key|thing|truth|point)|the key is|say (it|this) with me|repeat after me|(tell|turn to) (your|the person next to you|somebody)|hear me|i need you to (know|understand|get this|hear this)|the truth is|don'?t miss this|mark (this|my words)|underline (this|that)|catch this|get this|the secret (to|of)|the key to|the power of)\b/;
 function setMoments(on) {
   momentsOn = !!on;
   try { localStorage.setItem('momentsOn', momentsOn ? '1' : '0'); } catch (_) {}
@@ -11113,7 +11113,8 @@ function momentOnSentence(sent) {
   else if (mmAwait && now < mmAwait) kind = 'emphasis';   // "write this down:" ... the next sentence is the point
   else if (MM_EMPH.test(n)) { if (words.length < 8) { mmAwait = now + 15000; return; } kind = 'emphasis'; }
   else if (repeated) kind = 'repeat';
-  if (!kind) return;
+  if (!kind) { mmScanTick(words.length); return; }   // the AI reads along whatever was said
+  mmScanWords = 0; mmScanAt = now;                    // a trigger is being asked about: no read-along at the same moment
   mmAwait = null;
   if ((kind === 'emphasis' || kind === 'repeat') && now - mmLastAt < 25000) return;   // not a slide every few seconds
   askMoment(kind, ctx, sent);
@@ -11140,6 +11141,52 @@ async function askMoment(kind, ctx, latest) {
     // already one of the pastor's points from his notes? that covers it
     const kw = new Set(spKeyWords(text));
     if (sermon.points.some((p) => { const pk = spKeyWords(p.text); return pk.length && pk.filter((w) => kw.has(w)).length >= Math.ceil(pk.length * 0.7); })) return;
+    presentMoment({ label: String(r.label || 'Key truth').slice(0, 30), text });
+  }
+}
+// The AI reads along: every ~20 s of preaching (~40 new words) it looks over the last minute and puts
+// up whatever teaches or blesses, however the pastor phrased it. Trigger phrases above only make the
+// obvious ones ("write this down", "first...") faster.
+let mmScanWords = 0, mmScanAt = 0;
+function mmScanTick(n) {
+  mmScanWords += n;
+  const now = Date.now();
+  if (mmBusy || mmScanWords < 40 || now - mmScanAt < 20000 || now - mmLastAt < 12000) return;
+  if (followWorship && songOnScreen === 'lyrics') return;
+  mmScanWords = 0; mmScanAt = now;
+  const recent = mmRecent.filter((x) => now - x.at < 75000).map((x) => x.t).join(' ');
+  if (recent.split(' ').length < 25) return;
+  mmScan(recent);
+}
+async function mmScan(recent) {
+  mmBusy = true;
+  let r = null;
+  try {
+    r = await ipcRenderer.invoke('ai-moment-scan', {
+      recent,
+      shown: mmCaught.map((c) => (c.m.label ? c.m.label + ': ' : '') + c.m.text.replace(/\n/g, ' / ')).concat(sermon.points.filter((_, i) => spShownAt[i]).map((p) => p.text)),
+      list: mmList ? { heading: mmList.heading, items: mmList.items } : null,
+    });
+  } catch (_) {}
+  mmBusy = false;
+  if (!r || !r.show) return;
+  const has = (a, b) => normPhrase(a) === normPhrase(b);
+  if (r.type === 'list' && r.heading) {
+    const heading = String(r.heading).slice(0, 80);
+    const items = (Array.isArray(r.items) ? r.items : []).map((x) => String(x).slice(0, 120)).filter(Boolean);
+    if (mmList && has(mmList.heading, heading)) {
+      const add = items.filter((x) => !mmList.items.some((y) => has(x, y)));
+      if (!add.length) return;
+      mmList.items.push(...add); mmList.at = Date.now();
+    } else {
+      mmList = { heading, items: items.slice(0, 5), at: Date.now() };
+    }
+    mmLastAt = Date.now();
+    presentMoment(mmListSlide());
+  } else if (r.text) {
+    const text = String(r.text).slice(0, 200);
+    if (mmCaught.some((c) => has(c.m.text, text))) return;
+    mmLastAt = Date.now();
     presentMoment({ label: String(r.label || 'Key truth').slice(0, 30), text });
   }
 }
@@ -11191,7 +11238,12 @@ function noteOnProjector(kicker, title, text, color) {
   document.getElementById('lastDisplayedRef').textContent = title || '';
   document.getElementById('lastDisplayedText').textContent = String(text || '').replace(/\n/g, '  ·  ');
 }
+let mmLastSig = '', mmLastSigAt = 0;
 function presentMoment(m) {
+  // the quick trigger and the read-along can land on the same line: never the same slide twice running
+  const sig = normPhrase((m.label || '') + ' ' + m.text);
+  if (sig === mmLastSig && Date.now() - mmLastSigAt < 90000) return;
+  mmLastSig = sig; mmLastSigAt = Date.now();
   // a list that is already up keeps growing on screen without asking again
   if (isAutoMode || (m.list && mmList && mmList.shown)) { showMoment(m); if (mmList && m.list) mmList.shown = true; return; }
   pendingSuggestData = { reference: m.label || 'Strong moment', verse: { text: m.text }, moment: m, isStory: false, at: Date.now() };
