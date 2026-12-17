@@ -630,7 +630,7 @@
       }
     }
     delete verseText.dataset.userSize;
-    delete verseText.dataset.lyrics;
+    delete verseText.dataset.lyrics; delete verseText.dataset.prayer;
 
   if (currentDisplayTheme) {
     applyThemeColors(currentDisplayTheme);
@@ -666,8 +666,9 @@ ipcRenderer.on('show-lyrics', (event, lyricsData) => {
     : lyricsData.title;
 
   verseRef.textContent = displayTitle;
-  // Honor the show-song-title toggle (persistent flag set from control panel)
-  verseRef.style.display = showSongTitle ? '' : 'none';
+  // Honor the show-song-title toggle (persistent flag set from control panel); a prayer's title always shows
+  const isPrayerStep = lyricsData.badgeType === 'prayer';
+  verseRef.style.display = (showSongTitle || isPrayerStep) ? '' : 'none';
   if (lyricsData.richText) {
     verseText.innerHTML = sanitizeRichHtml(lyricsData.lyrics) || 'No lyrics available';
   } else {
@@ -676,6 +677,7 @@ ipcRenderer.on('show-lyrics', (event, lyricsData) => {
   verseTrans.textContent = '';
   verseText.dataset.wordCount = String(Math.max(1, (verseText.textContent || '').trim().split(/\s+/).filter(Boolean).length)); // lyrics fill the screen like Bible verses unless a size is set
   verseText.dataset.lyrics = '1';
+  if (isPrayerStep) verseText.dataset.prayer = '1'; else delete verseText.dataset.prayer;
   delete verseText.dataset.userSize;
   
   // STEP 1: Apply theme colors FIRST (if set)
@@ -720,7 +722,7 @@ ipcRenderer.on('show-point', (_event, d) => {
   verseRef.style.display = d.label ? '' : 'none';
   verseRef.textContent = d.label || '';
   verseTrans.textContent = d.title || '';
-  delete verseText.dataset.lyrics;
+  delete verseText.dataset.lyrics; delete verseText.dataset.prayer;
   delete verseText.dataset.userSize;
   if (isList) {
     const had = growing ? verseText.querySelectorAll('.pt-row').length : 0;
@@ -1537,7 +1539,9 @@ function applyThemeColors(themeData) {
       const targetH = availH() - 16;
       const vsc = document.getElementById('verseScreen');
       const isPt = vsc.classList.contains('pt-mode'), isPtList = vsc.classList.contains('pt-list');
-      const refRatio = isPt ? 0.36 : vt.dataset.lyrics ? 0.3 : 0.5; // a song title is a caption, not a headline
+      // a song title is a caption, not a headline; a prayer's title ("Prayer 1") is a heading people read from the back
+      const refRatio = isPt ? 0.36 : vt.dataset.prayer ? 0.62 : vt.dataset.lyrics ? 0.3 : 0.5;
+      const refMin = vt.dataset.prayer ? Math.round(availH() * 0.065) : 0;
       // a sermon slide is read, not shouted: it stops well short of filling the screen
       const ptRows = isPtList ? vt.querySelectorAll('.pt-row').length : 0;
       // a short list (one or two items so far) reads as large as a single point, then settles smaller as it grows
@@ -1545,13 +1549,13 @@ function applyThemeColors(themeData) {
       for (let i = 0; i < 16; i++) {
         const mid = Math.floor((lo + hi) / 2);
         vt.style.fontSize = mid + 'px';
-        if (vr)  vr.style.fontSize  = Math.round(mid * refRatio) + 'px';
+        if (vr)  vr.style.fontSize  = Math.max(refMin, Math.round(mid * refRatio)) + 'px';
         if (vtr) vtr.style.fontSize = Math.round(mid * 0.34) + 'px';
         if (content.scrollHeight <= targetH) { best = mid; lo = mid + 1; }
         else { hi = mid - 1; }
       }
       vt.style.fontSize = best + 'px';
-      if (vr)  vr.style.fontSize  = Math.round(best * refRatio) + 'px';
+      if (vr)  vr.style.fontSize  = Math.max(refMin, Math.round(best * refRatio)) + 'px';
       if (vtr) vtr.style.fontSize = Math.round(best * 0.34) + 'px';
       return;
     }
@@ -1565,7 +1569,7 @@ function applyThemeColors(themeData) {
       const pvText = document.getElementById('prayerVerseText');
       const setSizes = (m) => {
         pt.style.fontSize = m + 'px';
-        if (pTitle) pTitle.style.fontSize = Math.max(28, Math.round(m * 0.55)) + 'px';
+        if (pTitle) pTitle.style.fontSize = Math.max(Math.round(availH() * 0.065), Math.round(m * 0.75)) + 'px';   // the prayer's title is a real heading
         if (pvRef) pvRef.style.fontSize = Math.round(m * 0.45) + 'px';
         if (pvText) pvText.style.fontSize = Math.round(m * 0.7) + 'px';
       };
