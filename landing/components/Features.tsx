@@ -2,7 +2,7 @@
 
 import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { Mic, BookOpen, Timer, MonitorPlay, Radio, Sparkles, Layers, Calendar } from 'lucide-react'
+import { Mic, BookOpen, Smartphone, MonitorPlay, Radio, Sparkles, Layers, Plane } from 'lucide-react'
 
 const FEATURES = [
   {
@@ -22,17 +22,17 @@ const FEATURES = [
     size: 'small',
   },
   {
-    icon: Timer, emoji: '⏱️',
-    title: 'Prayer Timer',
-    description: 'Countdown displayed on the projector so speakers know their time.',
+    icon: Smartphone, emoji: '📱',
+    title: 'Congregation Live',
+    description: 'People scan a QR code and follow along on their phone: live captions in their own language, every verse and point, and their own notes.',
     span: 'lg:col-span-1',
     color: '#f59e0b',
     size: 'small',
   },
   {
     icon: MonitorPlay, emoji: '🎭',
-    title: 'Stage Monitor',
-    description: "Pastors see the current verse, what's coming next, and the real clock — on their own screen. Congregation sees only the content.",
+    title: 'Pastor Screen',
+    description: "A screen for the pulpit: what the church sees, the pastor's own notes with where he is, the clock and the time left, and messages from the media desk.",
     span: 'lg:col-span-1',
     color: '#34d399',
     size: 'medium',
@@ -47,8 +47,8 @@ const FEATURES = [
   },
   {
     icon: Sparkles, emoji: '✨',
-    title: 'AI Sermon Notes',
-    description: 'Upload your monthly teaching document. Claude extracts this week\'s points, scriptures, and key insights — displayed as slides or lower-thirds in seconds.',
+    title: 'Sermon Points & Strong Moments',
+    description: "Upload the pastor's notes and each point goes up as he reaches it. Off the notes, Studio reads along and puts up the strong lines he says — lists, key truths and declarations — the moment he says them.",
     span: 'lg:col-span-2',
     color: '#f472b6',
     size: 'large',
@@ -62,9 +62,9 @@ const FEATURES = [
     size: 'small',
   },
   {
-    icon: Calendar, emoji: '📅',
-    title: 'Service Schedule',
-    description: 'Build your full service order. Navigate with keyboard shortcuts.',
+    icon: Plane, emoji: '✈️',
+    title: 'Autopilot',
+    description: 'No media volunteer? One switch and Studio runs the screens: verses, points and worship lyrics go up on their own.',
     span: 'lg:col-span-1',
     color: '#ec4899',
     size: 'small',

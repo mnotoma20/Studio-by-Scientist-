@@ -32,7 +32,7 @@ export default function AIShowcase() {
             <div className="rounded-2xl overflow-hidden"
               style={{ border: '1px solid rgba(236,72,153,0.25)', background: '#0d0d18', boxShadow: '0 20px 60px rgba(236,72,153,0.1)' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/demo/recap.jpg" alt="Studio's live mode: the read-along and live transcript, the verse now on the projector, and the service recap" width={1600} className="w-full h-auto block" loading="lazy" />
+              <img src="/demo/live-mode.jpg" alt="Studio's Live Mode during a sermon: the sermon point now on the projector, the verses it heard, the read-along and the live transcript" width={1600} className="w-full h-auto block" loading="lazy" />
             </div>
             <p className="text-center text-xs mt-3" style={{ color: '#4b5563' }}>Live mode in the real app. Sample content shown.</p>
           </motion.div>

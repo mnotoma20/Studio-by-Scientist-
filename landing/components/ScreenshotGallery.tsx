@@ -4,13 +4,12 @@ import { useState } from 'react'
 
 // Real screenshots of the app (sample content), shown one at a time with a tab row.
 const SHOTS = [
-  { id: 'detect', tab: 'Listens to the preacher', title: 'Hears the verse, shows the verse', body: 'As the pastor says a reference, Studio finds it and puts it on the screen. The read-along shows what it is hearing, word by word.', src: '/demo/detect.jpg' },
-  { id: 'bible', tab: 'Bible', title: 'Any verse in one click', body: 'Search a verse, pick a translation, and send it to the screen. Bibles built in work with no internet.', src: '/demo/bible.jpg' },
-  { id: 'songs', tab: 'Songs', title: 'Songs and lyrics', body: 'Keep your song library and send each verse, chorus or bridge to the screen as you go.', src: '/demo/songs.jpg' },
-  { id: 'themes', tab: 'Themes', title: 'Make the screen look like your church', body: 'Pick backgrounds and themes for Bible and song screens, including short looping videos as moving backgrounds.', src: '/demo/themes.jpg' },
-  { id: 'notes', tab: 'Sermon notes', title: 'Sermon notes with AI', body: 'Turn a message into clear points with supporting verses, ready to put on the projector one point at a time.', src: '/demo/notes.jpg' },
-  { id: 'recap', tab: 'Service recap', title: 'A recap ready to send', body: 'After the service, Studio writes a summary, key points and a message you can send to your church.', src: '/demo/recap.jpg' },
-  { id: 'library', tab: 'Sermon library', title: 'Every message, saved', body: 'Messages are organised by series and by month, with their scriptures, notes and recap, so you can find any past service.', src: '/demo/library.jpg' },
+  { id: 'live', tab: 'Live Mode', title: 'It listens, so your team can breathe', body: 'As the pastor preaches, Studio puts up the verses he reads, his sermon points and the strong lines he says. The panel shows what is on the projector, every verse it heard, and the words as they are spoken.', src: '/demo/live-mode.jpg' },
+  { id: 'points', tab: 'Sermon points', title: "The pastor's notes, on screen as he preaches", body: 'Upload his notes once. Each point goes up when he gets to it, and the panel marks what has been shown and what is next. Strong moments he says off the notes are caught too, ready to put back up with one tap.', src: '/demo/sermon-points.jpg' },
+  { id: 'pastor', tab: 'Pastor screen', title: 'A screen just for the pulpit', body: 'The pastor sees what the church sees, his own notes with where he is, the clock and the time left. The media desk can send him a message like "5 minutes left".', src: '/demo/pastor-screen.jpg' },
+  { id: 'bible', tab: 'Bible', title: 'Any verse in one click', body: 'Search a verse, pick a translation, and send it to the screen. The next verses wait below, one tap away. Bibles built in work with no internet.', src: '/demo/bible.jpg' },
+  { id: 'songs', tab: 'Songs', title: 'Songs and lyrics', body: 'Keep your song library, import from ProPresenter, and send each verse and chorus to the screen. Turn on Follow the singers and Studio keeps up with the worship team.', src: '/demo/songs.jpg' },
+  { id: 'themes', tab: 'Themes', title: 'Make the screen look like your church', body: 'Pick a background, including moving glows and looping videos, and see exactly how the projector will look before it goes up.', src: '/demo/themes.jpg' },
 ]
 
 export default function ScreenshotGallery({ heading = true }: { heading?: boolean }) {

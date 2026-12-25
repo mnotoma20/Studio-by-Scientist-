@@ -1,8 +1,11 @@
 // What the congregation sees on the projector (screenshots of the real display window, sample content).
 const SCREENS = [
-  { src: '/demo/proj-verse.jpg', alt: 'John 3:16 on the projector over a blue background', label: 'Scripture' },
-  { src: '/demo/proj-lyrics.jpg', alt: 'Song lyrics on the projector over a red background', label: 'Song lyrics' },
-  { src: '/demo/proj-verse2.jpg', alt: 'Romans 8:28 on the projector over a gold background', label: 'Your choice of look' },
+  { src: '/demo/proj-verse.jpg', alt: 'Proverbs 4:7 on the projector over a blue background', label: 'Scripture, as soon as it is read' },
+  { src: '/demo/proj-point.jpg', alt: 'Sermon point 2, Thanksgiving brings understanding, on the projector', label: "The pastor's sermon points" },
+  { src: '/demo/proj-list.jpg', alt: 'A list building on the projector: What is in thanksgiving, points 1 and 2', label: 'Lists that build as he preaches' },
+  { src: '/demo/proj-truth.jpg', alt: 'Key truth on the projector: The secret to being outstanding in life is understanding', label: 'Strong moments, caught live' },
+  { src: '/demo/proj-prayer.jpg', alt: 'Prayer 1 on the projector with the prayer text', label: 'Prayers' },
+  { src: '/demo/proj-lyrics.jpg', alt: 'Amazing Grace lyrics on the projector over a glowing background', label: 'Song lyrics' },
 ]
 
 export default function ProjectorGallery({ heading = true }: { heading?: boolean }) {
@@ -15,11 +18,11 @@ export default function ProjectorGallery({ heading = true }: { heading?: boolean
             What your congregation sees
           </h2>
           <p className="mt-3 max-w-2xl mx-auto" style={{ color: '#9ca3af', lineHeight: 1.6 }}>
-            Large, clear text that fits the screen, on backgrounds you choose. Readable from the back row.
+            Verses, sermon points and the strong lines of the message, in large text that fits the screen. Readable from the back row.
           </p>
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
         {SCREENS.map((s) => (
           <figure key={s.src} className="m-0">
             <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(167,139,250,0.25)', background: '#000', boxShadow: '0 12px 40px rgba(167,139,250,0.1)' }}>
