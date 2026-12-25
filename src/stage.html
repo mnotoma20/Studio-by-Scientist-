@@ -444,7 +444,9 @@
       const k = getComputedStyle(c);
       return a + c.offsetHeight + parseFloat(k.marginTop || 0) + parseFloat(k.marginBottom || 0);
     }, 0);
-    while (size > minPx && total() > avail) {
+    // ...and no long word runs past the side (into the pastor's notes column)
+    const tooWide = () => el.scrollWidth > el.clientWidth + 1 || el.scrollWidth > parent.clientWidth;
+    while (size > minPx && (total() > avail || tooWide())) {
       size -= 2;
       el.style.fontSize = size + 'px';
     }
