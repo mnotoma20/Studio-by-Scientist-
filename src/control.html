@@ -7126,7 +7126,7 @@ async function soBuild() {
   const items = [];
   for (const it of res.items) {
     items.push(it);
-    if (it.type !== 'bible' && it.ref && parseBibleRef(it.ref) && !res.items.some(o => o.type === 'bible' && soNorm(o.ref) === soNorm(it.ref))) items.push({ type: 'bible', title: it.ref, ref: it.ref, text: '', note: '', time: '' });
+    if (it.type !== 'bible' && it.type !== 'prayer' && it.ref && parseBibleRef(it.ref) && !res.items.some(o => o.type === 'bible' && soNorm(o.ref) === soNorm(it.ref))) items.push({ type: 'bible', title: it.ref, ref: it.ref, text: '', note: '', time: '' });
     if (it.type === 'prayer' && it.note && soNorm(it.text) === soNorm(it.note)) it.text = '';   // a leader's name is not prayer words
   }
   res.items = items;
@@ -7199,8 +7199,21 @@ async function soBuild() {
   for (const row of rows.filter(r => ['prayer', 'announcement', 'custom'].includes(r.src.type))) {
     const it = row.src;
     if (it.type === 'prayer') {
-      row.built = [{ type: 'prayer', title: it.title || 'Prayer', content: { text: soTextHtml(it.text), mode: 'combined', linkedVerse: null, titleColor: '#ffffff', bodyColor: '#e5e7eb', boxColor: '#FFD700', themeId: null } }];
-      row.status = it.text ? 'Prayer words ready' : 'Title slide';
+      // a prayer's scripture goes up with it (the prayer + verse slide), not as a separate reading
+      let linkedVerse = null;
+      if (it.ref) {
+        soProgress(steps, `Getting ${it.ref} for ${it.title}…`, pct());
+        try {
+          const parsed = parseBibleRef(it.ref);
+          const q = parsed ? `${parsed.book} ${parsed.chapter}${parsed.verse ? ':' + parsed.verse : ''}` : it.ref;
+          const d = await ipcRenderer.invoke('fetch-bible-passage', { query: q, translation: trans });
+          if (d.success) linkedVerse = { reference: d.reference || it.ref, text: String(d.text || (d.verses || []).map(v => v.text).join(' ')).trim().replace(/\n/g, ' '), translation: (d.fallback || trans).toUpperCase() };
+        } catch (_) {}
+        if (!svcOrder || svcOrder.cancelled) return;
+      }
+      row.built = [{ type: 'prayer', title: it.title || 'Prayer', content: { text: soTextHtml(it.text), mode: 'combined', linkedVerse, titleColor: '#ffffff', bodyColor: '#e5e7eb', boxColor: '#FFD700', themeId: null } }];
+      row.status = [it.text ? 'Prayer words ready' : 'Title slide', linkedVerse && `with ${linkedVerse.reference}`].filter(Boolean).join(' ');
+      if (it.ref && !linkedVerse) { row.status += ` · couldn’t find ${it.ref}`; row.tone = 'warn'; }
     } else {
       const body = it.text || (it.type === 'custom' ? it.note : '');
       row.built = [{ type: it.type, title: it.title, content: { text: soTextHtml(body) } }];
@@ -7209,6 +7222,7 @@ async function soBuild() {
     if (!row.status) row.tone = 'dim';
     done++;
   }
+  rows.forEach(r => { if (r.src.minutes && r.built[0]) r.built[0].timestamp_label = String(r.src.minutes * 60); });   // the program's minutes become the item's timer
   steps[3].state = 'done';
   soProgress(steps, 'Done. Check the list, then add it', 100);
   await new Promise(r => setTimeout(r, 500));
@@ -7226,7 +7240,7 @@ function soRenderReview() {
     <div class="so-list">${rows.map((r, i) => {
       const info = getScheduleItemTypeInfo(r.src.type);
       const title = r.src.type === 'bible' ? (r.src.ref || r.src.title) : r.src.title;
-      const meta = [r.src.time, r.src.note].filter(Boolean).join(' · ');
+      const meta = [r.src.time, r.src.note, r.src.minutes && `⏱ ${r.src.minutes} min`].filter(Boolean).join(' · ');
       return `<label class="so-item${r.include ? '' : ' off'}">
         <input type="checkbox" ${r.include ? 'checked' : ''} onchange="svcOrder.rows[${i}].include=this.checked; soRenderReview()">
         <span style="font-size:16px; line-height:1.2;">${info.icon}</span>
@@ -7265,7 +7279,7 @@ async function soAdd() {
     for (let i = 0; i < built.length; i++) {
       soProgress(steps, `Adding ${built[i].title} (${i + 1} of ${built.length})…`, 10 + Math.round(((i + 1) / built.length) * 88));
       const b = built[i];
-      const r = await ipcRenderer.invoke('save-schedule-item', { schedule_id: sched.id, position: scheduleItems.length, type: b.type, title: b.title, content: b.content, timestamp_label: null, notes: b.notes || '' });
+      const r = await ipcRenderer.invoke('save-schedule-item', { schedule_id: sched.id, position: scheduleItems.length, type: b.type, title: b.title, content: b.content, timestamp_label: b.timestamp_label || null, notes: b.notes || '' });
       if (r.success && currentSchedule === sched) { scheduleItems.push(r.item); ok++; } else failed++;
       if (i % 4 === 3) { renderScheduleHeader(); renderScheduleItems(); }   // the order of service fills in behind the window
     }

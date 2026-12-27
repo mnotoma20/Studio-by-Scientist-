@@ -1022,7 +1022,7 @@ async function readNotesImages(jpegs) {
     .concat(jpegs.slice(0, 4).map((b64) => ({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b64, detail: 'high' } })));
   const r = await aiOpenAI({ kind: 'chat', body: { model: 'gpt-4o-mini', temperature: 0, messages: [{ role: 'user', content }] } });
   if (r._status !== 200) throw new Error((r.error && (r.error.message || r.error)) || `Could not read the picture (${r._status})`);
-  return String(r.choices[0].message.content || '').trim();
+  return String(r.choices[0].message.content || '').trim().replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/, '').trim();   // no code fences around the words
 }
 function imageFileToJpeg(file) {
   const { nativeImage } = require('electron');
@@ -1096,12 +1096,15 @@ const SERVICE_ORDER_PROMPT = 'You turn a church\'s order of service (a program, 
   + '"song": one per song title (e.g. "Praise & Worship: Way Maker, Goodness of God" is TWO songs; title only, no artist; put the artist or leader in "note"). A worship segment with no song names is one "custom" item titled e.g. "Praise & Worship". '
   + '"bible": one per scripture reading or passage, with "ref" normalised like "Psalm 100:1-5", "John 3:16", "1 Corinthians 13:4-7". Bible references mentioned inside the sermon line or a prayer also become their own "bible" items placed right there. '
   + '"prayer": a prayer moment. Numbered or listed prayer points are EACH their own "prayer" item, titled "Prayer 1", "Prayer 2"…, with that point\'s words in "text"; a single prayer moment is titled like "Opening Prayer" with any written words in "text". '
+  + 'When a prayer comes with a scripture, put its reference in that prayer\'s "ref" (it is shown with the prayer, not as a separate reading) and leave the quoted verse words out of "text". '
+  + 'Programs often list the running order in a table and write the prayer points out further down: match them up, so "Prayer 1" in the table gets the words and scripture of Prayer 1 below, keeping the table\'s order. '
+  + 'The same program is sometimes printed twice side by side (two copies on one page): list it only once. '
   + '"announcement": announcements, notices, events, birthdays; put any written details in "text" (each separate notice its own item). '
   + '"custom": any other part of the service that is worth a title slide (Welcome, Offering, Sermon with its title, Communion, Benediction, Testimony, Special number). For the sermon, "title" is the sermon\'s own title when one is given (e.g. "What is in Thanksgiving", never just "Sermon"), "text" is the preacher\'s name (e.g. "Pastor James"), and "note" is the preacher too. A worship segment that lists its songs gets no extra item of its own; put its leader in the first song\'s "note". '
   + 'Leave out things that never go on screen (sound check, ushers\' duties, rehearsal times, the media team rota). '
   + '"text" is only words meant for the screen (a prayer point, an announcement\'s details); a person\'s name never goes in "text" except the preacher on the sermon slide; leaders and ministers go in "note". '
-  + 'Never invent songs, verses or words that are not in the text. Keep times written in the program in "time" (e.g. "10:15"). '
-  + 'Return JSON: {"title": a short name for the service (e.g. "Sunday Service" or the theme of the day), "date": "YYYY-MM-DD" if written else "", "items": [{"type", "title", "ref", "text", "note", "time"}]}.';
+  + 'Never invent songs, verses or words that are not in the text. Keep the start time written in the program in "time" (e.g. "10:15" or "7:10"), and its length in "minutes" as a number when a duration is written or the time range gives it (7.10 - 7.15 is 5); for a segment split into several items (songs in a worship set), put the minutes on the first one only. '
+  + 'Return JSON: {"title": a short name for the service (e.g. "Sunday Service" or the theme of the day), "date": "YYYY-MM-DD" if written else "", "items": [{"type", "title", "ref", "text", "note", "time", "minutes"}]}.';
 ipcMain.handle('ai-build-schedule', async (_event, raw) => {
   const text = String(raw || '').trim().slice(0, 14000);
   if (!text) return { success: false, error: 'Paste the order of service or open the file first' };
@@ -1119,6 +1122,7 @@ ipcMain.handle('ai-build-schedule', async (_event, raw) => {
       text: String((it && it.text) || '').trim().slice(0, 2000),
       note: String((it && it.note) || '').trim().slice(0, 120),
       time: String((it && it.time) || '').trim().slice(0, 12),
+      minutes: Math.max(0, Math.min(240, Math.round(Number(it && it.minutes) || 0))),
     })).filter((it) => it.title || it.ref).slice(0, 60);
     if (!items.length) return { success: false, error: 'No service items found in that text' };
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(out.date || '')) ? out.date : '';
