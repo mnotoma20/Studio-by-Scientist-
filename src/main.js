@@ -1075,6 +1075,57 @@ ipcMain.handle('read-sermon-notes-file', async (_event, givenPath) => {
   } catch (e) { return { success: false, error: e.message }; }
 });
 
+// ── Build a schedule from the order of service (a Word/PDF program, a photo of the bulletin, or pasted text) ──
+ipcMain.handle('read-service-order-file', async () => {
+  const pick = await dialog.showOpenDialog(controlWindow, {
+    title: 'Open the order of service',
+    filters: [{ name: 'Order of service', extensions: ['docx', 'pdf', 'txt', 'md', 'jpg', 'jpeg', 'png', 'heic', 'webp'] }, { name: 'All files', extensions: ['*'] }],
+    properties: ['openFile'],
+  });
+  if (pick.canceled || !pick.filePaths[0]) return { success: false, cancelled: true };
+  try {
+    const r = await readNotesFile(String(pick.filePaths[0]));
+    const text = String(r.text || '').trim();
+    if (!text) return { success: false, error: 'No words found in that file.' };
+    return { success: true, text: text.slice(0, 20000), filename: r.name, read: r.read || 'file' };
+  } catch (e) { return { success: false, error: e.message }; }
+});
+const SERVICE_ORDER_PROMPT = 'You turn a church\'s order of service (a program, bulletin, rota or a typed list from the media team) into the items a projector operator needs, in order. '
+  + 'The text may be rough: copied from WhatsApp, a scanned bulletin, or typed fast with typos. Fix obvious slips. '
+  + 'Item types: '
+  + '"song": one per song title (e.g. "Praise & Worship: Way Maker, Goodness of God" is TWO songs; title only, no artist; put the artist or leader in "note"). A worship segment with no song names is one "custom" item titled e.g. "Praise & Worship". '
+  + '"bible": one per scripture reading or passage, with "ref" normalised like "Psalm 100:1-5", "John 3:16", "1 Corinthians 13:4-7". Bible references mentioned inside the sermon line or a prayer also become their own "bible" items placed right there. '
+  + '"prayer": a prayer moment. Numbered or listed prayer points are EACH their own "prayer" item, titled "Prayer 1", "Prayer 2"…, with that point\'s words in "text"; a single prayer moment is titled like "Opening Prayer" with any written words in "text". '
+  + '"announcement": announcements, notices, events, birthdays; put any written details in "text" (each separate notice its own item). '
+  + '"custom": any other part of the service that is worth a title slide (Welcome, Offering, Sermon with its title, Communion, Benediction, Testimony, Special number). For the sermon, "title" is the sermon\'s own title when one is given (e.g. "What is in Thanksgiving", never just "Sermon"), "text" is the preacher\'s name (e.g. "Pastor James"), and "note" is the preacher too. A worship segment that lists its songs gets no extra item of its own; put its leader in the first song\'s "note". '
+  + 'Leave out things that never go on screen (sound check, ushers\' duties, rehearsal times, the media team rota). '
+  + '"text" is only words meant for the screen (a prayer point, an announcement\'s details); a person\'s name never goes in "text" except the preacher on the sermon slide; leaders and ministers go in "note". '
+  + 'Never invent songs, verses or words that are not in the text. Keep times written in the program in "time" (e.g. "10:15"). '
+  + 'Return JSON: {"title": a short name for the service (e.g. "Sunday Service" or the theme of the day), "date": "YYYY-MM-DD" if written else "", "items": [{"type", "title", "ref", "text", "note", "time"}]}.';
+ipcMain.handle('ai-build-schedule', async (_event, raw) => {
+  const text = String(raw || '').trim().slice(0, 14000);
+  if (!text) return { success: false, error: 'Paste the order of service or open the file first' };
+  try {
+    const r = await aiOpenAI({ kind: 'chat', body: {
+      model: 'gpt-4o', temperature: 0.1, response_format: { type: 'json_object' },   // once a week, worth the better model
+      messages: [{ role: 'system', content: SERVICE_ORDER_PROMPT }, { role: 'user', content: text }] } });
+    if (r._status !== 200) return { success: false, error: (r.error && (r.error.message || r.error)) || `AI request failed (${r._status})`, upgradeRequired: !!r.upgradeRequired };
+    const out = JSON.parse((r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '{}');
+    const TYPES = ['song', 'bible', 'prayer', 'announcement', 'custom'];
+    const items = (Array.isArray(out.items) ? out.items : []).map((it) => ({
+      type: TYPES.includes(it && it.type) ? it.type : 'custom',
+      title: String((it && it.title) || '').trim().slice(0, 120),
+      ref: String((it && it.ref) || '').trim().slice(0, 60),
+      text: String((it && it.text) || '').trim().slice(0, 2000),
+      note: String((it && it.note) || '').trim().slice(0, 120),
+      time: String((it && it.time) || '').trim().slice(0, 12),
+    })).filter((it) => it.title || it.ref).slice(0, 60);
+    if (!items.length) return { success: false, error: 'No service items found in that text' };
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(out.date || '')) ? out.date : '';
+    return { success: true, title: String(out.title || '').trim().slice(0, 80), date, items };
+  } catch (e) { return { success: false, error: e.message }; }
+});
+
 // ── Strong moments: no notes, the pastor's key statements become slides as he preaches ──
 // The app spots the cue words ("three ways to…", "first…", "write this down", a line said twice);
 // the AI decides if it really is a point to remember and words the slide in the pastor's words.

@@ -2047,7 +2047,8 @@
       <div class="sched-left-head" style="padding: 10px 12px; font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #374151; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
         📅 Schedules
         <div style="display:flex; gap:6px; align-items:center;">
-          <button onclick="createNewSchedule()" style="background: rgba(167,139,250,0.3); border: 1px solid rgba(167,139,250,0.5); color: #a78bfa; padding: 3px 10px; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 700;">+ NEW</button>
+          <button onclick="createNewSchedule()" style="background: rgba(167,139,250,0.3); border: 1px solid rgba(167,139,250,0.5); color: #a78bfa; padding: 3px 10px; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 700; white-space: nowrap;">+ NEW</button>
+          <button onclick="openBuildFromOrder(true)" title="Upload or paste the order of service and Studio builds the schedule" style="background: linear-gradient(135deg, rgba(167,139,250,0.35), rgba(236,72,153,0.35)); border: 1px solid rgba(236,72,153,0.5); color: #fff; padding: 3px 10px; border-radius: 5px; cursor: pointer; font-size: 11px; font-weight: 700; white-space: nowrap;">✨ BUILD</button>
           <span class="tab-help-btn" onclick="startTabTour('schedule')" title="How this tab works">?</span>
         </div>
       </div>
@@ -2061,6 +2062,7 @@
       </div>
       <div id="scheduleItemsList" style="flex: 1; overflow-y: auto; padding: 12px;"></div>
       <div id="scheduleAddBar" class="sched-addbar" style="display: none; padding: 12px;">
+        <button onclick="openBuildFromOrder(false)" title="Upload or paste the order of service and Studio adds every song, scripture, prayer and announcement" style="width: 100%; padding: 10px; margin-bottom: 8px; background: linear-gradient(135deg, rgba(167,139,250,0.28), rgba(236,72,153,0.28)); border: 1px solid rgba(236,72,153,0.45); border-radius: 8px; color: #fff; cursor: pointer; font-weight: 700; font-size: 13px;">✨ Build from the order of service</button>
         <button onclick="openAddItemModal()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, rgba(167,139,250,0.15), rgba(236,72,153,0.15)); border: 2px dashed rgba(167,139,250,0.35); border-radius: 8px; color: #a78bfa; cursor: pointer; font-size: 14px; font-weight: 600;">
           + Add Item
         </button>
@@ -2330,6 +2332,52 @@
       <button onclick="cancelScheduleName()" style="flex: 1; padding: 10px; background: rgba(107,114,128,0.3); border: 1px solid rgba(107,114,128,0.4); border-radius: 8px; color: #9ca3af; cursor: pointer; font-weight: 600;">Cancel</button>
       <button onclick="confirmScheduleName()" style="flex: 1; padding: 10px; background: linear-gradient(135deg, #a78bfa, #ec4899); border: none; border-radius: 8px; color: #fff; cursor: pointer; font-weight: 700;">Create</button>
     </div>
+  </div>
+</div>
+
+<!-- BUILD FROM THE ORDER OF SERVICE -->
+<style>
+  #svcOrderModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:1001; align-items:center; justify-content:center; }
+  #svcOrderModal .so-card { background:#15122b; border:1px solid rgba(167,139,250,0.45); border-radius:14px; width:min(720px, 94vw); max-height:90vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,0.8); }
+  #svcOrderModal .so-head { padding:18px 20px 10px; }
+  #svcOrderModal .so-head h3 { margin:0; color:#fff; font-size:18px; }
+  #svcOrderModal .so-head p { margin:6px 0 0; color:#a6a0cc; font-size:13px; line-height:1.5; }
+  #svcOrderModal .so-body { padding:0 20px; overflow-y:auto; flex:1; min-height:0; }
+  #svcOrderModal textarea { width:100%; box-sizing:border-box; min-height:190px; padding:12px; background:rgba(45,45,74,0.55); border:1px solid rgba(167,139,250,0.3); border-radius:10px; color:#fff; font-size:13px; line-height:1.55; font-family:inherit; resize:vertical; outline:none; }
+  #svcOrderModal .so-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0; }
+  #svcOrderModal .so-btn { padding:9px 14px; border-radius:8px; border:1px solid rgba(167,139,250,0.4); background:rgba(167,139,250,0.14); color:#ddd6fe; font-weight:700; font-size:13px; cursor:pointer; }
+  #svcOrderModal .so-btn.go { background:linear-gradient(135deg,#a78bfa,#ec4899); border:none; color:#fff; }
+  #svcOrderModal .so-btn:disabled { opacity:0.45; cursor:not-allowed; }
+  #svcOrderModal .so-opt { color:#c4b5fd; font-size:12.5px; display:flex; gap:6px; align-items:center; cursor:pointer; }
+  #svcOrderModal .so-progress { margin:12px 0; padding:14px; border-radius:10px; background:rgba(167,139,250,0.08); border:1px solid rgba(167,139,250,0.25); }
+  #svcOrderModal .so-bar { height:6px; border-radius:99px; background:rgba(255,255,255,0.08); overflow:hidden; margin:10px 0 12px; }
+  #svcOrderModal .so-bar > span { display:block; height:100%; width:0; background:linear-gradient(90deg,#a78bfa,#ec4899); transition:width .35s ease; }
+  #svcOrderModal .so-now { color:#fff; font-weight:700; font-size:14px; }
+  #svcOrderModal .so-steps { display:flex; flex-direction:column; gap:5px; }
+  #svcOrderModal .so-step { font-size:12.5px; color:#8b84b8; display:flex; gap:8px; align-items:center; }
+  #svcOrderModal .so-step.doing { color:#fff; }
+  #svcOrderModal .so-step.done { color:#86efac; }
+  #svcOrderModal .so-step i { font-style:normal; width:16px; text-align:center; }
+  #svcOrderModal .so-step.doing i { animation: soSpin 1s linear infinite; display:inline-block; }
+  @keyframes soSpin { to { transform: rotate(360deg); } }
+  #svcOrderModal .so-list { display:flex; flex-direction:column; gap:6px; margin:10px 0 14px; }
+  #svcOrderModal .so-item { display:flex; gap:10px; align-items:flex-start; padding:9px 11px; border-radius:9px; background:rgba(45,45,74,0.45); border:1px solid rgba(167,139,250,0.14); }
+  #svcOrderModal .so-item.off { opacity:0.45; }
+  #svcOrderModal .so-item input { margin-top:3px; accent-color:#a78bfa; }
+  #svcOrderModal .so-item .so-t { color:#fff; font-size:13.5px; font-weight:600; }
+  #svcOrderModal .so-item .so-s { font-size:11.5px; margin-top:2px; }
+  #svcOrderModal .so-ok { color:#86efac; } #svcOrderModal .so-warn { color:#fcd34d; } #svcOrderModal .so-dim { color:#8b84b8; }
+  #svcOrderModal .so-foot { padding:14px 20px 18px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; border-top:1px solid rgba(167,139,250,0.15); }
+  #svcOrderModal .so-err { color:#fca5a5; font-size:13px; margin:8px 0; }
+</style>
+<div id="svcOrderModal" role="dialog" aria-modal="true" aria-labelledby="svcOrderTitle">
+  <div class="so-card">
+    <div class="so-head">
+      <h3 id="svcOrderTitle">✨ Build from the order of service</h3>
+      <p>Open the program (Word, PDF or a photo of the printed bulletin) or paste it from WhatsApp. Studio adds every song, scripture, prayer and announcement in order.</p>
+    </div>
+    <div class="so-body" id="svcOrderBody"></div>
+    <div class="so-foot" id="svcOrderFoot"></div>
   </div>
 </div>
 
@@ -6431,7 +6479,8 @@ function renderScheduleItems() {
       <div style="text-align: center; padding: 50px 20px; color: #6b7280;">
         <div style="font-size: 40px; margin-bottom: 12px; opacity: 0.4;">📅</div>
         <div style="font-size: 15px; margin-bottom: 6px;">No items yet</div>
-        <div style="font-size: 13px;">Click "+ Add Item" below to get started</div>
+        <div style="font-size: 13px; margin-bottom: 14px;">Click "+ Add Item" below, or let Studio build it for you</div>
+        <button onclick="openBuildFromOrder(false)" style="padding: 10px 16px; background: linear-gradient(135deg, #a78bfa, #ec4899); border: none; border-radius: 8px; color: #fff; cursor: pointer; font-weight: 700; font-size: 13px;">✨ Build from the order of service</button>
       </div>`;
     return;
   }
@@ -6969,6 +7018,266 @@ async function deleteSchedule() {
     document.getElementById('scheduleDisplayBtn').disabled = true;
     updateSchedulePreviews();
     await loadSchedules();
+  }
+}
+
+// ---- BUILD FROM THE ORDER OF SERVICE ----
+// Upload or paste the program; the AI lists the parts of the service, then Studio fills each one in
+// (verses from the Bible, songs from the library or found online, prayers and announcements),
+// showing every step as it goes.
+let svcOrder = null;   // { newSchedule, text, filename, title, date, rows, busy }
+const SO_EXAMPLE = 'Sunday Service, 21 Dec\n10:00 Opening Prayer\nPraise & Worship: Way Maker, Goodness of God\nScripture reading: Psalm 100:1-5\nWelcome & Announcements: Christmas carol night Wed 7pm\nOffering\nSermon: "What is in Thanksgiving" (Pastor James), Luke 17:11-19\nPrayer points: 1) Lord, give us grateful hearts 2) Every good thing restored\nBenediction';
+function openBuildFromOrder(newSchedule) {
+  if (!newSchedule && !currentSchedule) newSchedule = true;
+  svcOrder = { newSchedule: !!newSchedule, text: '', filename: '', rows: null, busy: false, findWords: true };
+  document.getElementById('svcOrderModal').style.display = 'flex';
+  soRenderInput();
+}
+function closeBuildFromOrder() {
+  if (svcOrder && svcOrder.busy && !svcOrder.adding) svcOrder.cancelled = true;
+  if (svcOrder && svcOrder.adding) return;   // never leave a half-added schedule behind silently
+  document.getElementById('svcOrderModal').style.display = 'none';
+  svcOrder = null;
+}
+function soRenderInput(err) {
+  const where = svcOrder.newSchedule ? 'a new schedule' : `“${escHtml(currentSchedule.title || 'this schedule')}”`;
+  document.getElementById('svcOrderBody').innerHTML = `
+    <div class="so-row">
+      <button class="so-btn" onclick="soOpenFile()">📄 Open file or photo</button>
+      <span class="so-dim" style="font-size:12px;" id="soFileName">${svcOrder.filename ? '✓ ' + escHtml(svcOrder.filename) : 'or paste it below'}</span>
+    </div>
+    <textarea id="soText" placeholder="${escHtml(SO_EXAMPLE)}" oninput="svcOrder.text=this.value; soSyncGo()">${escHtml(svcOrder.text)}</textarea>
+    <div class="so-row">
+      <label class="so-opt"><input type="checkbox" ${svcOrder.findWords ? 'checked' : ''} onchange="svcOrder.findWords=this.checked"> Find the words for songs that aren't in my library yet</label>
+    </div>
+    ${err ? `<div class="so-err">${escHtml(err)}</div>` : ''}
+    <div class="so-dim" style="font-size:12px; margin-bottom:12px;">Goes into ${where}.</div>`;
+  document.getElementById('svcOrderFoot').innerHTML = `
+    <button class="so-btn" onclick="closeBuildFromOrder()">Cancel</button>
+    <button class="so-btn go" id="soGo" onclick="soBuild()">✨ Build it</button>`;
+  soSyncGo();
+}
+function soSyncGo() { const b = document.getElementById('soGo'); if (b) b.disabled = !(svcOrder && svcOrder.text.trim()); }
+async function soOpenFile() {
+  const label = document.getElementById('soFileName');
+  if (label) label.textContent = 'Opening…';
+  const r = await ipcRenderer.invoke('read-service-order-file');
+  if (!svcOrder) return;
+  if (r.cancelled) { if (label) label.textContent = svcOrder.filename ? '✓ ' + svcOrder.filename : 'or paste it below'; return; }
+  if (!r.success) { soRenderInput(r.error || 'Could not read that file'); return; }
+  svcOrder.text = r.text; svcOrder.filename = r.filename + (r.read === 'photo' ? ' (read from the photo)' : r.read === 'scan' ? ' (read from the scan)' : '');
+  soRenderInput();
+}
+
+// Progress panel: a bar, what it's doing right now, and the list of steps
+function soProgress(steps, now, pct) {
+  document.getElementById('svcOrderBody').innerHTML = `
+    <div class="so-progress" aria-live="polite">
+      <div class="so-now">${escHtml(now)}</div>
+      <div class="so-bar"><span style="width:${Math.max(3, Math.min(100, pct))}%"></span></div>
+      <div class="so-steps">${steps.map(st => `<div class="so-step ${st.state}"><i>${st.state === 'done' ? '✓' : st.state === 'doing' ? '◌' : '·'}</i>${escHtml(st.label)}</div>`).join('')}</div>
+    </div>`;
+}
+function soNorm(t) { return String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function soFindSong(title) {
+  const n = soNorm(title);
+  if (!n) return null;
+  return songs.find(x => soNorm(x.title) === n)
+    || (n.length >= 5 ? songs.find(x => { const m = soNorm(x.title); return m.length >= 5 && (m.startsWith(n) || n.startsWith(m)); }) : null)
+    || null;
+}
+function soTextHtml(t) { return escHtml(t).replace(/\n/g, '<br>'); }
+function soSongContent(song) {
+  const allLyrics = (song.sections || []).map(x => `[${String(x.type || 'verse').toUpperCase()}]\n${x.lyrics}`).join('\n\n');
+  return { author: song.author || '', lyrics: allLyrics, song_id: song.id, sections: song.sections || [] };
+}
+
+async function soBuild() {
+  const text = (svcOrder.text || '').trim();
+  if (!text || svcOrder.busy) return;
+  svcOrder.busy = true; svcOrder.cancelled = false;
+  document.getElementById('svcOrderFoot').innerHTML = `<button class="so-btn" onclick="closeBuildFromOrder()">Cancel</button>`;
+  const steps = [
+    { label: 'Reading the order of service', state: 'doing' },
+    { label: 'Getting the scriptures', state: '' },
+    { label: 'Matching the songs', state: '' },
+    { label: 'Setting up prayers and announcements', state: '' },
+  ];
+  soProgress(steps, 'Reading the order of service…', 8);
+  const res = await ipcRenderer.invoke('ai-build-schedule', text);
+  if (!svcOrder || svcOrder.cancelled) return;
+  if (!res.success) {
+    svcOrder.busy = false;
+    if (res.upgradeRequired) { closeBuildFromOrder(); showUpgradeModal(res.error); return; }
+    soRenderInput(res.error || 'Could not read that order of service');
+    return;
+  }
+  svcOrder.title = res.title; svcOrder.date = res.date;
+  const counts = { song: 0, bible: 0, prayer: 0, announcement: 0, custom: 0 };
+  res.items.forEach(it => counts[it.type]++);
+  steps[0].state = 'done';
+  steps[0].label = `Found ${res.items.length} parts: ${[counts.song && `${counts.song} song${counts.song > 1 ? 's' : ''}`, counts.bible && `${counts.bible} scripture${counts.bible > 1 ? 's' : ''}`, counts.prayer && `${counts.prayer} prayer${counts.prayer > 1 ? 's' : ''}`, counts.announcement && `${counts.announcement} announcement${counts.announcement > 1 ? 's' : ''}`, counts.custom && `${counts.custom} other`].filter(Boolean).join(', ')}`;
+
+  // 1) scriptures
+  const trans = (document.getElementById('translation') && document.getElementById('translation').value) || 'kjv';
+  let done = 0;
+  const pct = () => 15 + Math.round((done / Math.max(1, rows.length)) * 80);
+  // safety net: a reference written on another line (e.g. "Sermon … (Luke 17:11-19)") becomes its own reading right after it
+  const items = [];
+  for (const it of res.items) {
+    items.push(it);
+    if (it.type !== 'bible' && it.ref && parseBibleRef(it.ref) && !res.items.some(o => o.type === 'bible' && soNorm(o.ref) === soNorm(it.ref))) items.push({ type: 'bible', title: it.ref, ref: it.ref, text: '', note: '', time: '' });
+    if (it.type === 'prayer' && it.note && soNorm(it.text) === soNorm(it.note)) it.text = '';   // a leader's name is not prayer words
+  }
+  res.items = items;
+  counts.bible = items.filter(it => it.type === 'bible').length;
+  const rows = res.items.map(it => ({ src: it, include: true, built: [], status: '', tone: 'ok' }));
+  steps[1].state = counts.bible ? 'doing' : 'done';
+  if (!counts.bible) steps[1].label = 'No scriptures in this program';
+  let bi = 0;
+  for (const row of rows.filter(r => r.src.type === 'bible')) {
+    if (!svcOrder || svcOrder.cancelled) return;
+    bi++;
+    const ref = row.src.ref || row.src.title;
+    soProgress(steps, `Getting ${ref} (${bi} of ${counts.bible})…`, pct());
+    try {
+      const parsed = parseBibleRef(ref);
+      const q = parsed ? `${parsed.book} ${parsed.chapter}${parsed.verse ? ':' + parsed.verse : ''}` : ref;
+      const d = await ipcRenderer.invoke('fetch-bible-passage', { query: q, translation: trans });
+      if (!d.success) throw new Error(d.error || 'Not found');
+      const vs = (d.verses || []).slice(0, 30);
+      const tr = (d.fallback || trans).toUpperCase();
+      row.built = vs.length > 1
+        ? vs.map(v => ({ type: 'bible', title: `${v.book_name} ${v.chapter}:${v.verse}`, content: { text: String(v.text || '').trim().replace(/\n/g, ' '), translation: tr } }))
+        : [{ type: 'bible', title: d.reference || ref, content: { text: String(d.text || (vs[0] && vs[0].text) || '').trim().replace(/\n/g, ' '), translation: tr } }];
+      row.status = vs.length > 1 ? `${vs.length} verse slides · ${tr}` : `Verse ready · ${tr}`;
+    } catch (e) {
+      row.built = [{ type: 'bible', title: ref, content: { text: '', translation: trans.toUpperCase() } }];
+      row.status = 'Couldn’t find this verse. Check the reference after adding'; row.tone = 'warn';
+    }
+    done++;
+  }
+  steps[1].state = 'done';
+  if (counts.bible) steps[1].label = `Got ${counts.bible} scripture${counts.bible > 1 ? 's' : ''}`;
+
+  // 2) songs: the library first, then (if allowed) the words found online, saved into the library
+  steps[2].state = counts.song ? 'doing' : 'done';
+  if (!counts.song) steps[2].label = 'No songs in this program';
+  if (counts.song && !songs.length) { try { await loadSongs(); } catch (_) {} }
+  let si = 0, inLib = 0, found = 0, missing = 0;
+  for (const row of rows.filter(r => r.src.type === 'song')) {
+    if (!svcOrder || svcOrder.cancelled) return;
+    si++;
+    const title = row.src.title;
+    soProgress(steps, `Looking for “${title}” (${si} of ${counts.song})…`, pct());
+    let song = soFindSong(title);
+    if (song) { inLib++; row.status = 'In your songs'; }
+    else if (svcOrder.findWords) {
+      soProgress(steps, `Finding the words for “${title}” (${si} of ${counts.song})…`, pct());
+      try {
+        const g = await ipcRenderer.invoke('fetch-lyrics-gpt', { title, artist: 'the original artist' });
+        if (g && g.success && g.lyrics) {
+          const saved = await ipcRenderer.invoke('save-song', { title, author: row.src.note || '', sections: parseLyricsToSections(g.lyrics) });
+          if (saved.success) { song = saved.song; songs.push(saved.song); found++; row.status = 'Words found online and saved to your songs. Give them a quick check'; row.tone = 'warn'; }
+        }
+      } catch (_) {}
+    }
+    if (song) row.built = [{ type: 'song', title: song.title, content: soSongContent(song) }];
+    else {
+      missing++;
+      row.built = [{ type: 'song', title, content: { author: row.src.note || '', lyrics: '', sections: [] } }];
+      row.status = 'Not in your songs yet. Add the words in the Songs tab'; row.tone = 'warn';
+    }
+    done++;
+  }
+  steps[2].state = 'done';
+  if (counts.song) steps[2].label = [`${inLib} of ${counts.song} songs in your library`, found && `${found} found online`, missing && `${missing} still need words`].filter(Boolean).join(' · ');
+
+  // 3) prayers, announcements and title slides
+  steps[3].state = 'doing';
+  soProgress(steps, 'Setting up prayers and announcements…', pct());
+  for (const row of rows.filter(r => ['prayer', 'announcement', 'custom'].includes(r.src.type))) {
+    const it = row.src;
+    if (it.type === 'prayer') {
+      row.built = [{ type: 'prayer', title: it.title || 'Prayer', content: { text: soTextHtml(it.text), mode: 'combined', linkedVerse: null, titleColor: '#ffffff', bodyColor: '#e5e7eb', boxColor: '#FFD700', themeId: null } }];
+      row.status = it.text ? 'Prayer words ready' : 'Title slide';
+    } else {
+      const body = it.text || (it.type === 'custom' ? it.note : '');
+      row.built = [{ type: it.type, title: it.title, content: { text: soTextHtml(body) } }];
+      row.status = body ? 'Slide ready' : 'Title slide';
+    }
+    if (!row.status) row.tone = 'dim';
+    done++;
+  }
+  steps[3].state = 'done';
+  soProgress(steps, 'Done. Check the list, then add it', 100);
+  await new Promise(r => setTimeout(r, 500));
+  if (!svcOrder || svcOrder.cancelled) return;
+  svcOrder.rows = rows; svcOrder.busy = false;
+  soRenderReview();
+}
+
+function soRenderReview() {
+  const rows = svcOrder.rows;
+  const n = rows.filter(r => r.include).reduce((a, r) => a + r.built.length, 0);
+  const warn = rows.filter(r => r.include && r.tone === 'warn').length;
+  document.getElementById('svcOrderBody').innerHTML = `
+    <div class="so-dim" style="font-size:12.5px; margin-top:4px;">${svcOrder.newSchedule ? `New schedule: <b style="color:#fff">${escHtml(svcOrder.title || 'Sunday Service')}</b>${svcOrder.date ? ' · ' + escHtml(svcOrder.date) : ''}` : `Adding to <b style="color:#fff">${escHtml(currentSchedule.title || '')}</b>`}. Untick anything you don't want.${warn ? ` <span class="so-warn">${warn} need a look (yellow).</span>` : ''}</div>
+    <div class="so-list">${rows.map((r, i) => {
+      const info = getScheduleItemTypeInfo(r.src.type);
+      const title = r.src.type === 'bible' ? (r.src.ref || r.src.title) : r.src.title;
+      const meta = [r.src.time, r.src.note].filter(Boolean).join(' · ');
+      return `<label class="so-item${r.include ? '' : ' off'}">
+        <input type="checkbox" ${r.include ? 'checked' : ''} onchange="svcOrder.rows[${i}].include=this.checked; soRenderReview()">
+        <span style="font-size:16px; line-height:1.2;">${info.icon}</span>
+        <span style="min-width:0;">
+          <div class="so-t">${escHtml(title)}${meta ? ` <span class="so-dim" style="font-weight:500; font-size:12px;">· ${escHtml(meta)}</span>` : ''}</div>
+          <div class="so-s so-${r.tone}">${r.tone === 'warn' ? '⚠ ' : r.tone === 'ok' ? '✓ ' : ''}${escHtml(r.status)}</div>
+        </span></label>`;
+    }).join('')}</div>`;
+  document.getElementById('svcOrderFoot').innerHTML = `
+    <button class="so-btn" onclick="svcOrder.rows=null; soRenderInput()">‹ Back</button>
+    <button class="so-btn go" onclick="soAdd()" ${n ? '' : 'disabled'}>Add ${n} slide${n === 1 ? '' : 's'}${svcOrder.newSchedule ? ' as a new schedule' : ''}</button>`;
+}
+
+async function soAdd() {
+  const built = svcOrder.rows.filter(r => r.include).flatMap(r => r.built.map(b => ({ ...b, notes: [r.src.time, r.src.note].filter(Boolean).join(' · ') })));
+  if (!built.length) return;
+  svcOrder.adding = true; svcOrder.busy = true;
+  document.getElementById('svcOrderFoot').innerHTML = '';
+  const steps = [{ label: svcOrder.newSchedule ? 'Creating the schedule' : `Opening “${currentSchedule.title}”`, state: 'doing' }, { label: `Adding ${built.length} slides`, state: '' }];
+  soProgress(steps, steps[0].label + '…', 5);
+  try {
+    if (svcOrder.newSchedule) {
+      const today = new Date().toISOString().split('T')[0];
+      const r = await ipcRenderer.invoke('create-schedule', { title: svcOrder.title || 'Sunday Service', service_date: svcOrder.date || today, service_type: 'Sunday Service' });
+      if (!r.success) {
+        svcOrder.adding = false; svcOrder.busy = false;
+        if (r.upgradeRequired) { closeBuildFromOrder(); showUpgradeModal(r.error); return; }
+        throw new Error(r.error || 'Could not create the schedule');
+      }
+      await loadSchedules();
+      await selectSchedule(r.schedule.id);
+    }
+    steps[0].state = 'done'; steps[1].state = 'doing';
+    const sched = currentSchedule;
+    let ok = 0, failed = 0;
+    for (let i = 0; i < built.length; i++) {
+      soProgress(steps, `Adding ${built[i].title} (${i + 1} of ${built.length})…`, 10 + Math.round(((i + 1) / built.length) * 88));
+      const b = built[i];
+      const r = await ipcRenderer.invoke('save-schedule-item', { schedule_id: sched.id, position: scheduleItems.length, type: b.type, title: b.title, content: b.content, timestamp_label: null, notes: b.notes || '' });
+      if (r.success && currentSchedule === sched) { scheduleItems.push(r.item); ok++; } else failed++;
+      if (i % 4 === 3) { renderScheduleHeader(); renderScheduleItems(); }   // the order of service fills in behind the window
+    }
+    steps[1].state = 'done'; steps[1].label = `Added ${ok} slides${failed ? ` (${failed} could not be saved)` : ''}`;
+    soProgress(steps, failed ? 'Finished, with a few problems' : 'Your service is ready ✓', 100);
+    renderScheduleHeader(); renderScheduleItems(); updateSchedulePreviews();
+    svcOrder.adding = false; svcOrder.busy = false;
+    document.getElementById('svcOrderFoot').innerHTML = `<button class="so-btn go" onclick="closeBuildFromOrder()">Done</button>`;
+  } catch (e) {
+    svcOrder.adding = false; svcOrder.busy = false;
+    soProgress(steps.map(st => st.state === 'doing' ? { ...st, state: '' } : st), 'Something went wrong: ' + e.message, 100);
+    document.getElementById('svcOrderFoot').innerHTML = `<button class="so-btn" onclick="closeBuildFromOrder()">Close</button>`;
   }
 }
 
