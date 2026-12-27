@@ -2381,6 +2381,28 @@
   </div>
 </div>
 
+<!-- NEW YEAR DEAL POP-UP (Jan 1 - Jan 31 2027, Free-plan churches) -->
+<style>#nyPromo[hidden]{display:none !important;}</style>
+<div id="nyPromo" hidden style="position:fixed;inset:0;z-index:10050;background:rgba(5,5,15,0.72);display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div style="position:relative;width:min(440px,100%);border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#1e1640 0%,#14112b 55%,#0f0f1e 100%);border:1px solid rgba(250,204,21,0.35);box-shadow:0 30px 80px rgba(0,0,0,0.6),0 0 60px rgba(167,139,250,0.18);font-family:inherit;">
+    <div style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 85% 0%,rgba(250,204,21,0.22),transparent 45%),radial-gradient(circle at 0% 100%,rgba(236,72,153,0.18),transparent 50%);"></div>
+    <button onclick="closeNyPromo()" title="Close" style="position:absolute;top:12px;right:12px;z-index:2;width:30px;height:30px;border-radius:50%;border:none;background:rgba(255,255,255,0.08);color:#9ca3af;font-size:18px;cursor:pointer;">×</button>
+    <div style="position:relative;padding:28px 28px 24px;text-align:center;">
+      <div style="font-size:34px;line-height:1;margin-bottom:10px;">🎉</div>
+      <div style="color:#facc15;font-size:11px;font-weight:800;letter-spacing:2.5px;">NEW YEAR 2027 DEAL</div>
+      <div style="color:#fff;font-size:26px;font-weight:900;margin:8px 0 4px;line-height:1.2;">Pro for <span style="color:#facc15;">$10</span>/month</div>
+      <div style="color:#c4b5fd;font-size:14px;margin-bottom:16px;">for your first 3 months <span style="color:#6b7280;text-decoration:line-through;margin-left:4px;">$18</span></div>
+      <ul style="list-style:none;padding:0;margin:0 auto 18px;max-width:300px;text-align:left;display:flex;flex-direction:column;gap:7px;color:#d1d5db;font-size:13px;">
+        <li>✓&nbsp; AI Live Mode: verses, sermon points and strong moments</li>
+        <li>✓&nbsp; Unlimited schedules, songs and themes</li>
+        <li>✓&nbsp; Build the service from the order of service</li>
+      </ul>
+      <button onclick="claimNyPromo()" style="width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(135deg,#facc15,#f59e0b);color:#1a1300;font-weight:900;font-size:15px;cursor:pointer;">Claim the deal</button>
+      <div style="color:#6b7280;font-size:11.5px;margin-top:10px;">Ends January 31 · Then $18/month · Cancel anytime · Code <b style="color:#9ca3af;">NEWYEAR27</b></div>
+    </div>
+  </div>
+</div>
+
 <!-- COUNTDOWN TIMER MODAL -->
 <div id="scheduleTimeModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 1001; align-items: center; justify-content: center;">
   <div style="background: #1a1a2e; border: 2px solid rgba(167,139,250,0.5); border-radius: 12px; padding: 24px; width: 340px; box-shadow: 0 20px 60px rgba(0,0,0,0.8);">
@@ -12394,6 +12416,44 @@ ipcRenderer.on('user-data', (_event, data) => {
   renderSubscriptionStatus();
 });
 
+// ── New Year 2027 deal: Pro $10/month for 3 months, Jan 1 - Jan 31 2027 (Houston time) ──
+// Free-plan churches see a small pop-up shortly after Studio opens (after the welcome screen), at most
+// once a day; the Upgrade screen shows the deal price; checkout applies code NEWYEAR27 on its own.
+const NY_START = Date.parse('2027-01-01T06:00:00Z'), NY_END = Date.parse('2027-02-01T06:00:00Z');
+function nyPromoOpen() {
+  try { if (localStorage.getItem('nyPromoPreview') === '1') return true; } catch (_) {}
+  return Date.now() >= NY_START && Date.now() < NY_END;
+}
+function nyPromoApplies() { return nyPromoOpen() && !isOwnerChurch() && currentPlan() === 'free'; }
+function nyPromoPrices() {
+  const on = nyPromoApplies() && upgradeInterval === 'monthly';
+  const el = document.getElementById('upgradeProPrice'); if (!el) return;
+  el.innerHTML = on ? '$10 <span style="font-size:14px;color:#6b7280;text-decoration:line-through;font-weight:600;">$18</span>' : '$' + UPGRADE_PRICES[upgradeInterval].pro;
+  let note = document.getElementById('upgradeProDeal');
+  if (!note) { note = document.createElement('div'); note.id = 'upgradeProDeal'; note.style.cssText = 'color:#facc15;font-size:11.5px;font-weight:700;margin:-8px 0 12px;'; el.parentElement.after(note); }
+  note.textContent = on ? '🎉 New Year deal: first 3 months, ends Jan 31' : '';
+  note.hidden = !on;
+}
+let nyPromoShown = false;
+function maybeShowNyPromo() {
+  if (nyPromoShown || !nyPromoApplies()) return;
+  const today = new Date().toDateString();
+  try { if (localStorage.getItem('nyPromoSeen') === today && localStorage.getItem('nyPromoPreview') !== '1') return; } catch (_) {}
+  nyPromoShown = true;
+  setTimeout(() => {
+    if (!nyPromoApplies()) return;
+    document.getElementById('nyPromo').hidden = false;
+    try { localStorage.setItem('nyPromoSeen', today); } catch (_) {}
+  }, 2500);
+}
+function closeNyPromo() { document.getElementById('nyPromo').hidden = true; }
+function claimNyPromo() {
+  closeNyPromo();
+  if (upgradeInterval !== 'monthly') toggleUpgradeInterval();
+  startUpgradeFlow('pro', 'monthly');
+}
+ipcRenderer.on('user-data', () => { nyPromoPrices(); maybeShowNyPromo(); });
+
 // ─── Plan gating (paywall UX only — main.js is the real enforcement boundary) ──────────────
 function currentPlan() {
   return (window._userData?.church?.plan || 'free').toLowerCase();
@@ -12559,11 +12619,13 @@ function toggleUpgradeInterval() {
   document.getElementById('upgradeIntervalLabelA').style.color = annual ? '#fff' : '#6b7280';
   document.getElementById('upgradeProPrice').textContent = '$' + UPGRADE_PRICES[upgradeInterval].pro;
   document.getElementById('upgradeStudioPrice').textContent = '$' + UPGRADE_PRICES[upgradeInterval].studio;
+  nyPromoPrices();
 }
 
 function showUpgradeModal(message) {
   document.getElementById('upgradeModalMessage').textContent = message || 'This feature requires a Pro or Studio plan.';
   document.getElementById('upgradeModal').style.display = 'block';
+  nyPromoPrices();
   // Instantiate after becoming visible so the canvas's parent has real dimensions to measure.
   if (!upgradeModalParticles) {
     const canvas = document.getElementById('upgradeModalCanvas');

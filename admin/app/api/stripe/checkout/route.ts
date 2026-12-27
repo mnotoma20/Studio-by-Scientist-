@@ -7,6 +7,14 @@ export const runtime = 'nodejs'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
+// New Year 2027 deal: Pro monthly is $10 for the first 3 months (Stripe coupon NEWYEAR27, $8 off,
+// 3 months). Open to anyone, Jan 1 - Jan 31 2027 (Houston time). In that window a Pro monthly checkout
+// gets the code applied on its own; before Jan 1 nobody can use it.
+const PROMO_CODE = 'NEWYEAR27'
+const PROMO_START = Date.parse('2027-01-01T06:00:00Z')
+const PROMO_END = Date.parse('2027-02-01T06:00:00Z')
+const promoOpen = (now = Date.now()) => now >= PROMO_START && now < PROMO_END
+
 const PRICE_IDS: Record<string, string | undefined> = {
   'pro:monthly': process.env.STRIPE_PRICE_PRO_MONTHLY,
   'pro:annual': process.env.STRIPE_PRICE_PRO_ANNUAL,
@@ -22,7 +30,7 @@ export async function POST(request: NextRequest) {
   const auth = await authChurch(request)
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status })
 
-  let body: { plan?: string; interval?: string }
+  let body: { plan?: string; interval?: string; promo?: string }
   try {
     body = await request.json()
   } catch {
@@ -59,11 +67,22 @@ export async function POST(request: NextRequest) {
   }
 
   const appBaseUrl = process.env.NEXT_PUBLIC_APP_BASE_URL || 'https://admin-neon-three-38.vercel.app'
+  // The New Year code: applied for them on Pro monthly during January; any other time the code box
+  // is simply not offered (Stripe allows either a set discount or the code box, not both).
+  let discount: { discounts?: { promotion_code: string }[]; allow_promotion_codes?: boolean } = {}
+  if (plan === 'pro' && interval === 'monthly' && promoOpen()) {
+    try {
+      const codes = await stripe.promotionCodes.list({ code: PROMO_CODE, active: true, limit: 1 })
+      if (codes.data[0]) discount = { discounts: [{ promotion_code: codes.data[0].id }] }
+    } catch { /* no deal, normal price */ }
+  }
+
   const session = await stripe.checkout.sessions.create({
     mode: 'subscription',
     customer: customerId,
     client_reference_id: church.id,
     line_items: [{ price: priceId, quantity: 1 }],
+    ...discount,
     success_url: `${appBaseUrl}/billing/success`,
     cancel_url: `${appBaseUrl}/billing/canceled`,
     metadata: { church_id: church.id, plan, interval },
