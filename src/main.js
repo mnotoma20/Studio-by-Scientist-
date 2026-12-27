@@ -1005,16 +1005,89 @@ async function pdfText(pdfPath) {
     pdfRendererWin.webContents.send('pdf-text', { pdfPath });
   });
 }
-function docxText(buf) {
+// Word (.docx): keeps tables as rows ("Time | Item | Leader"), numbered lists, line breaks and text boxes.
+// A Word file that is only a pasted picture of the program is read like a photo.
+function docxXmlText(xml, numbering) {
+  const ent = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
+  xml = xml.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, '')          // text boxes are stored twice
+    .replace(/<w:delText[^>]*>[\s\S]*?<\/w:delText>/g, '')                   // tracked-change deletions
+    .replace(/<w:instrText[^>]*>[\s\S]*?<\/w:instrText>/g, '')              // field codes (PAGE, HYPERLINK…)
+    .replace(/<w:txbxContent>/g, '</w:p>').replace(/<\/w:txbxContent>/g, '<w:p>');   // text-box paragraphs become their own lines
+  const counters = {};
+  const para = (p) => {
+    let t = p.replace(/<w:tab\/>/g, '\u0001 \u0002').replace(/<w:(br|cr)\b[^>]*\/>/g, '\n').replace(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g, '\u0001$1\u0002');
+    t = (t.match(/\u0001[\s\S]*?\u0002|\n/g) || []).map((x) => x === '\n' ? '\n' : x.slice(1, -1)).join('');
+    t = ent(t).replace(/[ \t]+/g, ' ').trim();
+    const np = p.match(/<w:numPr>[\s\S]*?<\/w:numPr>/);
+    if (np && t) {
+      const id = (np[0].match(/<w:numId w:val="(\d+)"/) || [])[1]; const lvl = +((np[0].match(/<w:ilvl w:val="(\d+)"/) || [])[1] || 0);
+      if (id && id !== '0') {
+        const fmt = (numbering[id] && numbering[id][lvl]) || { fmt: 'decimal', start: 1 };
+        const key = id + ':' + lvl; counters[key] = (counters[key] == null ? fmt.start : counters[key] + 1);
+        Object.keys(counters).forEach((k) => { const [i2, l2] = k.split(':'); if (i2 === id && +l2 > lvl) delete counters[k]; });
+        const n = counters[key];
+        const mark = fmt.fmt === 'bullet' ? '•' : /letter/i.test(fmt.fmt) ? (String.fromCharCode(96 + ((n - 1) % 26 + 1)) + '.') : /roman/i.test(fmt.fmt) ? (['i','ii','iii','iv','v','vi','vii','viii','ix','x'][n - 1] || n) + '.' : n + '.';
+        t = '  '.repeat(lvl) + mark + ' ' + t;
+      }
+    }
+    return t;
+  };
+  const block = (x) => {
+    const out = []; const re = /<w:tbl>([\s\S]*?)<\/w:tbl>|<w:p\b[^>]*\/>|<w:p\b[^>]*>([\s\S]*?)<\/w:p>/g; let m;
+    // tables first (nested ones too), then the paragraphs around them
+    while ((m = re.exec(x))) {
+      if (m[1] != null) {
+        let inner = m[1]; let depth = (inner.match(/<w:tbl>/g) || []).length;
+        while (depth > 0) { const more = x.indexOf('</w:tbl>', re.lastIndex); if (more < 0) break; inner = x.slice(m.index + 7, more); re.lastIndex = more + 8; depth = (inner.match(/<w:tbl>/g) || []).length - (inner.match(/<\/w:tbl>/g) || []).length; }
+        (inner.match(/<w:tr\b[\s\S]*?<\/w:tr>/g) || []).forEach((tr) => {
+          const cells = (tr.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || []).map((tc) => block(tc).replace(/\n+/g, ' / ').trim());
+          const row = cells.filter(Boolean).join(' | '); if (row) out.push(row);
+        });
+        out.push('');
+      } else out.push(m[2] != null ? para(m[0]) : '');
+    }
+    return out.join('\n');
+  };
+  const body = (xml.match(/<w:body>([\s\S]*)<\/w:body>/) || [, xml])[1];
+  return block(body).replace(/\n{3,}/g, '\n\n').trim();
+}
+async function docxText(buf) {
   const JSZip = require('jszip');
-  return JSZip.loadAsync(buf).then(async (zip) => {
-    const f = zip.file('word/document.xml');
-    if (!f) throw new Error('That Word file could not be opened');
-    const xml = await f.async('string');
-    return xml.replace(/<w:tab\/>/g, ' ').replace(/<w:p[ >]/g, '\n<w:p>').replace(/<[^>]+>/g, '')
-      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ')
-      .replace(/[ \t]+/g, ' ').replace(/\n +/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  });
+  let zip;
+  try { zip = await JSZip.loadAsync(buf); } catch (_) { throw new Error('That Word file could not be opened. Save it again as .docx (or as a PDF) and try again.'); }
+  const f = zip.file('word/document.xml');
+  if (!f) throw new Error('That Word file could not be opened');
+  const numbering = {};
+  const nf = zip.file('word/numbering.xml');
+  if (nf) {
+    const nx = await nf.async('string'); const abs = {};
+    (nx.match(/<w:abstractNum\b[\s\S]*?<\/w:abstractNum>/g) || []).forEach((a) => {
+      const id = (a.match(/w:abstractNumId="(\d+)"/) || [])[1]; abs[id] = {};
+      (a.match(/<w:lvl\b[\s\S]*?<\/w:lvl>/g) || []).forEach((l) => {
+        abs[id][+((l.match(/w:ilvl="(\d+)"/) || [])[1] || 0)] = { fmt: (l.match(/<w:numFmt w:val="(\w+)"/) || [, 'decimal'])[1], start: +((l.match(/<w:start w:val="(\d+)"/) || [, 1])[1]) };
+      });
+    });
+    (nx.match(/<w:num\b[^>]*w:numId="\d+"[^>]*>[\s\S]*?<\/w:num>/g) || []).forEach((n) => {
+      const id = n.match(/w:numId="(\d+)"/)[1]; const a = (n.match(/<w:abstractNumId w:val="(\d+)"/) || [])[1]; numbering[id] = abs[a] || {};
+    });
+  }
+  let text = docxXmlText(await f.async('string'), numbering);
+  if (text.replace(/\s/g, '').length < 40) {
+    // only a picture of the program pasted into Word: read the pictures
+    const pics = Object.keys(zip.files).filter((k) => /^word\/media\/.+\.(png|jpe?g|gif|bmp|tiff?|webp)$/i.test(k)).slice(0, 4);
+    if (pics.length) {
+      const { nativeImage } = require('electron');
+      const jpegs = [];
+      for (const k of pics) {
+        let img = nativeImage.createFromBuffer(await zip.file(k).async('nodebuffer'));
+        if (img.isEmpty()) continue;
+        if (img.getSize().width > 1600) img = img.resize({ width: 1600, quality: 'best' });
+        jpegs.push(img.toJPEG(82).toString('base64'));
+      }
+      if (jpegs.length) text = ((text ? text + '\n\n' : '') + await readNotesImages(jpegs)).trim();
+    }
+  }
+  return text;
 }
 // Photos and scanned pages: the AI reads them (printed or handwritten)
 async function readNotesImages(jpegs) {
