@@ -41,7 +41,7 @@ export default function NewYearPage() {
         <p className="text-lg mb-2" style={{ color: '#c4b5fd' }}>
           for your first 3 months <span className="line-through ml-1" style={{ color: '#6b7280' }}>$18</span>
         </p>
-        <p className="text-sm mb-10" style={{ color: '#6b7280' }}>January 1 – 31 · Then $18/month · Cancel anytime</p>
+        <p className="text-sm mb-10" style={{ color: '#6b7280' }}>Sign up by January 31 · $10 for 3 months (e.g. Jan → Mar), then $18 · Cancel anytime</p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-5">
           <a href={`${RELEASES_BASE}/StudioByScientist-Windows-Setup.exe`} className="btn-gradient inline-flex items-center justify-center px-7 py-4 rounded-xl font-semibold text-white w-full sm:w-auto">Download for Windows</a>
